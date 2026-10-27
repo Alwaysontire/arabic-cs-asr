@@ -1,0 +1,31 @@
+.venv/
+.venv-real/
+__pycache__/
+*.pyc
+*.pyo
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.env
+.ipynb_checkpoints/
+build/
+dist/
+.DS_Store
+*.zip
+.telemetry
+/data/
+/datasets/
+/runs/
+/multirun/
+/outputs/
+/mlruns/
+mlflow.db
+# kedro: локальные конфиги/секреты
+conf/local/**
+!conf/local/.gitkeep
+
+# Окружение и веса FireRedTTS3 (scripts/setup_tts.sh)
+/third_party/

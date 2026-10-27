@@ -1,0 +1,45 @@
+# Источники реальной речи (params:data)
+#
+# kind: manifest — директория/файл с манифестами (jsonl в стиле NeMo, csv/tsv, parquet);
+#                  splits — glob относительно path; пути к аудио относительные -> от файла манифеста
+# kind: hf       — датасет HuggingFace: path = id датасета, splits — имена сплитов HF;
+#                  аудио материализуется в ${audio_dir}/<source>/*.wav (16 кГц моно)
+#
+# column_map: канон -> колонка источника. Обязательны audio, text; опционально duration,
+#             translation (перевод/транслитерация вставок), dialect, speaker.
+# Источники с enabled: false пропускаются — так удобно держать каталог всех известных наборов.
+
+data:
+  audio_dir: data/audio
+  # Если у источника нет validation — отрезаем долю от train (по спикеру, если он есть)
+  val_fraction: 0.05
+  seed: 42
+  sources:
+    # Пример: свой набор арабской речи с en/fr вставками в формате NeMo-манифеста
+    inhouse_cs:
+      enabled: false
+      kind: manifest
+      path: null
+      splits:
+        train: "train*.jsonl"
+        validation: "dev*.jsonl"
+        test: "test*.jsonl"
+      column_map:
+        audio: audio_filepath
+        text: text
+        duration: duration
+      dialect: null
+
+    # Пример HF-источника: заполнить id датасета и имена колонок
+    hf_cs_example:
+      enabled: false
+      kind: hf
+      path: null
+      hf_config: null
+      splits:
+        train: train
+        test: test
+      column_map:
+        audio: audio
+        text: sentence
+      dialect: null

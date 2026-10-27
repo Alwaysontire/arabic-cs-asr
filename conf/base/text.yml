@@ -1,0 +1,31 @@
+# Текст: нормализация, разметка языков по словам, разметка code-switching в таргете (params:text)
+
+text:
+  normalize:
+    remove_diacritics: true         # огласовки (ташкиль) — в разговорной речи не размечаются консистентно
+    remove_tatweel: true
+    normalize_alef: true            # أ إ آ ٱ -> ا
+    normalize_ya: false             # ى -> ي
+    normalize_ta_marbuta: false     # ة -> ه
+    arabic_digits: true             # ٠-٩ -> 0-9
+    lowercase_latin: true
+    remove_punct: true
+
+  langid:
+    # Арабская графика -> ar; латинские отрезки -> en/fr:
+    #   lingua — детектор по отрезку (если установлен), heuristic — диакритика + стоп-слова
+    latin_backend: lingua
+    lingua_min_words: 2             # короче — эвристика: на одном слове детекторы ненадёжны
+    default_latin: en               # если сигналов нет
+
+  # Явная разметка переключений в таргете модели (новые спец-токены токенизатора):
+  #   none   — обычная транскрипция
+  #   switch — "<|cs|>" в каждой точке смены языка
+  #   span   — "<|cs_en|> ... <|cs_end|>" вокруг вставки
+  markup:
+    style: none
+    switch_token: "<|cs|>"
+    open_tokens:
+      en: "<|cs_en|>"
+      fr: "<|cs_fr|>"
+    close_token: "<|cs_end|>"

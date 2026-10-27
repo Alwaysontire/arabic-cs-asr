@@ -1,0 +1,22 @@
+# Конфиг kedro-mlflow
+
+server:
+  mlflow_tracking_uri: null
+  mlflow_registry_uri: null
+  credentials: null
+
+tracking:
+  # Данные и синтетика — не эксперименты: их результаты лежат в data/ со своими stats.json
+  disable_tracking:
+    pipelines: [data_processing, synthesis, __default__]
+  experiment:
+    name: arabic-cs-asr
+  run:
+    id: ${runenv:RUN_ID, null}
+    name: ${globals:run_name}
+    nested: false
+  params:
+    dict_params:
+      flatten: true
+      recursive: true
+      sep: "."

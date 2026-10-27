@@ -1,0 +1,53 @@
+# Дата-каталог
+#
+# Общие данные проекта:  ${data_dir}/processed (реальная речь), ${data_dir}/synthesis (синтетика)
+# Артефакты экспериментов (${runs_dir}/${run_name}/...) появятся вместе с пайплайнами обучения
+
+# --- data_processing ---------------------------------------------------------
+asr_dataset:
+  type: pandas.ParquetDataset
+  filepath: ${globals:data_dir}/processed/asr_dataset.parquet
+
+# Тот же файл, но необязательный: синтез работает и без реальных данных (ручные промпты)
+asr_dataset_optional:
+  type: src.datasets.OptionalParquetDataset
+  filepath: ${globals:data_dir}/processed/asr_dataset.parquet
+
+dataset_stats:
+  type: json.JSONDataset
+  filepath: ${globals:data_dir}/processed/stats.json
+
+# --- synthesis ---------------------------------------------------------------
+text_corpus:
+  type: pandas.ParquetDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/corpus.parquet
+
+cs_text:
+  type: pandas.ParquetDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/cs_text.parquet
+
+speaker_prompts:
+  type: pandas.ParquetDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/speaker_prompts.parquet
+
+synth_raw:
+  type: pandas.ParquetDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/synth_raw.parquet
+
+# Все синтезированные строки с оценкой судьи и причиной отбраковки — для анализа
+synth_scored:
+  type: pandas.ParquetDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/synth_scored.parquet
+
+# Прошедшие фильтр, формат asr_dataset; необязательный вход будущего mixing
+synth_dataset:
+  type: src.datasets.OptionalParquetDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/synth_dataset.parquet
+
+synth_stats:
+  type: json.JSONDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/stats.json
+
+synth_report:
+  type: text.TextDataset
+  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/report.html
