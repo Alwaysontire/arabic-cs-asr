@@ -6,9 +6,8 @@ server:
   credentials: null
 
 tracking:
-  # Данные и синтетика — не эксперименты: их результаты лежат в data/ со своими stats.json
   disable_tracking:
-    pipelines: [data_processing, synthesis, __default__]
+    pipelines: [data_processing, prepare_baseline, __default__]
   experiment:
     name: arabic-cs-asr
   run:

@@ -1,29 +1,43 @@
-"""Загрузка источников реальной речи в единую таблицу (до нормализации текста)
-
-Выход :func:`load_source`: ``utt_id, source, split, audio_path, duration, raw_text,
-dialect, speaker, translation``.
-"""
+"""Чтение манифестов и наборов Hugging Face до нормализации текста."""
 
 from __future__ import annotations
 
 import json
 import logging
+from hashlib import sha256
 from pathlib import Path
 
 import pandas as pd
 from tqdm.auto import tqdm
 
-from src.common.hashing import sha256_of_text
+from src.common.hashing import sha256_of_file, sha256_of_text
 from src.config.schemas import DataSourceConfig
 from src.data.audio import decode_audio_bytes, duration_sec, load_audio, write_wav
 
 logger = logging.getLogger(__name__)
 
-RAW_COLUMNS = ("utt_id", "source", "split", "audio_path", "duration", "raw_text", "dialect", "speaker", "translation")
+RAW_COLUMNS = (
+    "utt_id",
+    "source",
+    "split",
+    "audio_path",
+    "duration",
+    "raw_text",
+    "dialect",
+    "speaker",
+    "translation",
+)
 _MANIFEST_SUFFIXES = {".jsonl", ".json", ".csv", ".tsv", ".parquet"}
 
 
 def _read_manifest(path: Path) -> pd.DataFrame:
+    if path.suffix == ".json":
+        try:
+            records = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            pass  # В старых манифестах .json встречается по одному объекту на строку.
+        else:
+            return pd.DataFrame([records] if isinstance(records, dict) else records)
     if path.suffix in (".jsonl", ".json"):
         with path.open(encoding="utf-8") as f:
             return pd.DataFrame([json.loads(line) for line in f if line.strip()])
@@ -61,10 +75,23 @@ def _load_manifest_source(source: DataSourceConfig) -> pd.DataFrame:
     for split, paths in _manifest_files(source).items():
         for path in paths:
             df = _canon(_read_manifest(path), source, str(path))
-            df["audio_path"] = [str(p if Path(p).is_absolute() else (path.parent / p).resolve()) for p in df.pop("audio")]
+            df["audio_path"] = [
+                str(p if Path(p).is_absolute() else (path.parent / p).resolve()) for p in df.pop("audio")
+            ]
             df["split"] = split
             frames.append(df)
     return pd.concat(frames, ignore_index=True)
+
+
+def _cache_audio(audio: dict, directory: Path) -> Path:
+    # Порядок строк HF может измениться между ревизиями одного источника.
+    data = audio.get("bytes")
+    digest = sha256(data).hexdigest() if data else sha256_of_file(Path(audio["path"]))
+    wav = directory / f"{digest}.wav"
+    if not wav.is_file():
+        samples = decode_audio_bytes(data) if data else load_audio(audio["path"])
+        write_wav(wav, samples)
+    return wav
 
 
 def _load_hf_source(source: DataSourceConfig, audio_dir: Path) -> pd.DataFrame:
@@ -81,12 +108,8 @@ def _load_hf_source(source: DataSourceConfig, audio_dir: Path) -> pd.DataFrame:
         # decode=False: байты/путь как есть, декодируем сами — не зависим от бэкенда datasets
         ds = ds.cast_column(audio_col, Audio(decode=False))
         rows = []
-        for i, item in enumerate(tqdm(ds, desc=f"{source.name}/{split}")):
-            wav = out_dir / split / f"{i:08d}.wav"
-            if not wav.is_file():
-                a = item[audio_col]
-                audio = decode_audio_bytes(a["bytes"]) if a.get("bytes") else load_audio(a["path"])
-                write_wav(wav, audio)
+        for item in tqdm(ds, desc=f"{source.name}/{split}"):
+            wav = _cache_audio(item[audio_col], out_dir)
             row = {canon: item[col] for canon, col in source.column_map.items() if canon != "audio"}
             row["audio_path"] = str(wav.resolve())
             rows.append(row)

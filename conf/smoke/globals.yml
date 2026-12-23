@@ -1,4 +1,2 @@
-# Свои data_dir и версия синтетики, чтобы smoke не смешивался с настоящими прогонами
-# (иначе smoke-asr_dataset попал бы в data/processed и в промпты реального синтеза)
+# Smoke пишет результаты отдельно от основного корпуса.
 data_dir: data/smoke
-synth_name: ${runenv:SYNTH_NAME, smoke}

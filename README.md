@@ -1,73 +1,103 @@
-# arabic-cs-asr
+# Arabic Code-Switching ASR
 
-Дообучение ASR (Whisper) для арабской речи с вставками на английском и французском.
-Логика оркестрируется kedro, параметры лежат в `conf/base/*.yml`.
+Полное дообучение, LoRA и Blended LoRA для Whisper и Wav2Vec2 (CTC) на арабской речи с английскими и французскими вставками.
 
-Сейчас в проекте есть подготовка данных и генерация синтетики. Обучение (SFT, LoRA blending, RL) будет следующим этапом.
-
-| Пайплайн | Что делает | Выход |
-|---|---|---|
-| `data_processing` | реальная речь (манифесты / HF) → нормализация, разметка языков | `data/processed/asr_dataset.parquet` |
-| `synthesis` | корпус → CS-текст (LLM) → FireRedTTS3 → round-trip отбраковка → отчёт | `data/synthesis/<synth_name>/` |
-
-## Запуск на GPU-сервере (A100 / RTX 5090)
-
-Всё запускается на одной машине: TTS пишет аудио, а судья Whisper читает его там же.
-FireRedTTS3 работает в отдельном venv за HTTP на `localhost:9000`, потому что у него свои пины transformers и flash-attn.
+## Установка
 
 ```bash
-git clone <repo> arabic-cs-asr && cd arabic-cs-asr
-bash scripts/setup.sh            # GPU по nvidia-smi; явно: setup.sh a100 | setup.sh 5090
-bash scripts/setup_tts.sh        # FireRedTTS3 + веса -> third_party/
-
-# tmux 1: TTS-сервер
-third_party/FireRedTTS3/.venv/bin/python scripts/tts_server.py
-
-# tmux 2: пайплайны
-uv run kedro run --pipeline data_processing      # один раз; источники в conf/base/source.yml
-uv run kedro run --pipeline synthesis
-SYNTH_NAME=v2 uv run kedro run --pipeline synthesis   # другая версия синтетики, v1 не перетирается
+bash scripts/setup.sh
+uv run --no-sync kedro registry list
 ```
 
-Группы зависимостей отличаются только сборкой torch 2.8.0: `a100` берёт cu126, `5090` берёт cu128 (Blackwell, нужен драйвер ≥ 570).
-На Mac `uv sync` ставит torch с PyPI без группы.
+## Запуск
 
-**На 5090:** готового wheel flash-attn под `sm_120` может не быть. Тогда `setup_tts.sh` пытается собрать его из исходников (нужен `nvcc`, это 30+ минут), а если не выходит, предупреждает и продолжает установку.
+Без `--pipeline` Kedro запускает `data_processing`. Для проверки без корпуса и GPU используйте `uv run --no-sync kedro run --env smoke`.
 
-## Что настроить перед первым прогоном
-
-- **`conf/base/source.yml`.** Включить источники реальной CS-речи (`enabled: true`, `path`, `column_map`).
-- **`conf/base/synthesis.yml`:**
-  - `corpus.*`: откуда брать текст (UltraChat, свой txt, транскрипции готовых CS-датасетов);
-  - `codeswitch`: OpenAI-совместимый endpoint LLM, которая переписывает текст в диалект со вставками (vLLM с Qwen и т.п.). Ключ берётся из переменной `LLM_API_KEY`;
-  - `tts.prompts`: голоса для zero-shot клонирования, 4–15 с живой речи с точной транскрипцией. По умолчанию они подбираются из `asr_dataset`, так что сначала нужно прогнать `data_processing`.
-- **`conf/local/`.** Локальные переопределения и секреты, в git не попадают.
-
-## Round-trip отбраковка
-
-Whisper-large-v3 распознаёт синтез без форсирования языка, и результат сравнивается с исходным текстом.
-При `judge_scope: matrix` (по умолчанию) отбраковка смотрит только на арабскую часть. Сам Whisper плохо распознаёт code-switching, и при оценке всего текста он выкидывал бы как раз сложные примеры.
-
-| Проверка | Порог | Что ловит |
-|---|---|---|
-| `cer_matrix` | `≤ 0.15` | CER по арабским словам; вставки и их транслитерации (`راوتر`) не штрафуются |
-| `len_ratio` | `[0.7, 1.3]` | пропуски, обрывы, повторы TTS |
-| `chars_per_sec` | `[4, 30]` | тишину и «зажёванную» речь |
-| `duration` | `≤ 30 с` | записи длиннее окна Whisper |
-
-`cs_recall` (доля вставок, распознанных дословно) выводится только в отчёт.
-Прежнее поведение, CER и WER по всему тексту, включается через `judge_scope: full`.
-В `report.html` есть кривые доли прошедших записей в зависимости от порога и примеры отбракованных.
-
-## Проверка без GPU (smoke)
-
-Env `smoke` пишет в `data/smoke/`. Вместо речи `dummy`-бэкенд отдаёт тон, судьёй работает whisper-tiny на CPU.
-Почти всё уходит в отбраковку, и это нормально: проверяется только то, что пайплайны проходят от начала до конца.
+Для полного дообучения Whisper large-v3 нужны CUDA, манифесты `data/splits/v1/` и исходное аудио.
 
 ```bash
-uv sync
-uv run pytest
-uv run kedro run --env smoke --pipeline data_processing
-uv run --extra tts-server python scripts/tts_server.py --backend dummy &
-uv run kedro run --env smoke --pipeline synthesis
+RUN_NAME=whisper_01 uv run --no-sync kedro run --pipeline=full
 ```
+
+Для каждого обучения задавайте новое `RUN_NAME`. Модель и метрики сохраняются в `runs/train/<RUN_NAME>/`.
+
+### LoRA и Blended LoRA
+
+Режим задаётся в [parameters_model.yml](conf/base/parameters_model.yml).
+
+| `lora.enabled` | `lora.mode` | Обучение | LR |
+| --- | --- | --- | --- |
+| `false` | любой | Полное, по умолчанию | `1e-5` |
+| `true` | `standard` | Один адаптер | `1e-4` |
+| `true` | `blended` | Три адаптера и роутер | `1e-4` |
+
+Запуск с готовыми выборками
+
+```bash
+RUN_NAME=whisper_lora_01 uv run --no-sync kedro run --pipeline=baseline --env lora
+RUN_NAME=whisper_blended_01 uv run --no-sync kedro run --pipeline=baseline \
+  --params="model.lora.enabled=true,model.lora.mode=blended"
+```
+
+Роутер выбирает одну смесь `ar/en/fr` на реплику по аудио. Цель при обучении задают доли слов с автоматическими метками `train.langs`. Вес ошибки задаётся в `training.trainer.router_loss_weight`.
+
+В `best/` сохраняются адаптеры и процессор, а также роутер для Blended LoRA и CTC-голова для Wav2Vec2. Для распознавания нужна базовая модель из `adapter_config.json` или `blended_config.json`.
+
+### Предобучение энкодера Whisper
+
+Отдельный запуск на аудио без транскрипций. В [конфиге](conf/base/parameters_pretrain_encoder.yml) задаются манифест, маскирование и параметры обучения. Базовая модель берётся из `model.model_name_or_path`.
+
+`data/unlabeled/manifest.jsonl` содержит по одной записи WAV или FLAC на строку. Пути считаются от манифеста.
+
+```jsonl
+{"utt_id":"a1","audio_filepath":"a.wav","group":"session-a","split":"train"}
+{"utt_id":"b1","audio_filepath":"b.flac","group":"session-b","split":"val"}
+```
+
+Разделите записи по `group` до нарезки. Длинные файлы делятся на фрагменты автоматически. Для сверки с v1 нужны манифесты val и benchmark. Частичные дубли проверьте отдельно. Если корпус уже проверен вне проекта, можно передать `--params="data.frozen_dir=null"`.
+
+```bash
+RUN_NAME=encoder_01 uv run --no-sync kedro run --pipeline=pretrain_encoder
+RUN_NAME=adapted_01 uv run --no-sync kedro run --pipeline=baseline --env lora \
+  --params="model.model_name_or_path=runs/train/encoder_01/best,training.evaluate_benchmark=false"
+```
+
+Первый запуск выбирает эпоху по L1 на скрытых кадрах собственного val и пишет `pretrain.json`. В `best/` сохраняется Whisper с исходным декодером. Второй запуск использует эту модель для LoRA на подготовленных сплитах ASR.
+
+## Пайплайны
+
+| Пайплайн | Что делает | Результат |
+| --- | --- | --- |
+| `data_processing` | Сохраняет сплиты v1, нормализует текст и размечает языки слов | `asr_dataset.parquet`, `stats.json` |
+| `prepare_baseline` | Упаковывает каждую выборку отдельно | `train.arrow`, `val.arrow`, `benchmark.arrow`, `info.json` |
+| `training` | Выбирает лучшую эпоху по WER на val и один раз оценивает её на benchmark | `best/`, `run.json`, `metrics/benchmark.json`, `predictions/benchmark.parquet` |
+| `inference` | Распознаёт val лучшей моделью | `predictions/val.parquet` |
+| `evaluation` | Считает WER, CER и CS recall на val и по корпусам | `metrics/val.json` |
+
+### Граф `full`
+
+```mermaid
+flowchart LR
+    data_processing --> prepare_baseline --> training --> inference --> evaluation
+```
+
+В `run.json` раздел `benchmark` содержит общие метрики и результаты по корпусам. В MLflow общие метрики имеют префикс `benchmark_`.
+
+## Свой эксперимент
+
+Если в `data/processed/baseline/` нет `benchmark.arrow`, один раз запустите `uv run --no-sync kedro run --pipeline=prepare_baseline`.
+
+Для подбора параметров используйте только val и отключите итоговую оценку.
+
+```bash
+RUN_NAME=whisper_small_01 uv run --no-sync kedro run --pipeline=baseline \
+  --params="model.model_name_or_path=openai/whisper-small,training.trainer.batch_size=4,training.evaluate_benchmark=false"
+```
+
+| Файл | Параметры |
+| --- | --- |
+| [source.yml](conf/base/source.yml) | Источники данных и путь к снимку |
+| [text.yml](conf/base/text.yml) | Нормализация и разметка языков |
+| [parameters_model.yml](conf/base/parameters_model.yml) | Модель, флаг и параметры LoRA |
+| [parameters_training.yml](conf/base/parameters_training.yml) | Устройство, оптимизатор, размер батча и число эпох |
+| [parameters_paths.yml](conf/base/parameters_paths.yml) | Каталоги подготовленных данных и результатов запуска |

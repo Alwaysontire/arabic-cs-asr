@@ -1,0 +1,25 @@
+# Дообучение ASR на одном GPU.
+training:
+  device: cuda  # cuda | cpu | mps
+  evaluate_benchmark: true  # Один раз для best/ после обучения. При подборе параметров выключить.
+
+  optimizer:
+    name: adamw
+    learning_rate:
+      full: 1.0e-5
+      lora: 1.0e-4
+    weight_decay: 0.01
+
+  scheduler:
+    name: linear
+    warmup_ratio: 0.05
+
+  trainer:
+    epochs: 3
+    batch_size: 2
+    eval_batch_size: 4
+    gradient_accumulation_steps: 8  # Эффективный батч на одном GPU равен 2 × 8 = 16.
+    gradient_checkpointing: true
+    max_grad_norm: 1.0
+    router_loss_weight: 1.0  # Вес ошибки определения долей языков в Blended LoRA
+    seed: 42

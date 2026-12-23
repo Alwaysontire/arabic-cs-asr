@@ -10,6 +10,8 @@
 # Источники с enabled: false пропускаются — так удобно держать каталог всех известных наборов.
 
 data:
+  # Готовые выборки v1 не переразбиваются. Для обычных sources задайте frozen_dir: null.
+  frozen_dir: data/splits/v1
   audio_dir: data/audio
   # Если у источника нет validation — отрезаем долю от train (по спикеру, если он есть)
   val_fraction: 0.05

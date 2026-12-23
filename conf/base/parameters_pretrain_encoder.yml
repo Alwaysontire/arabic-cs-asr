@@ -1,0 +1,15 @@
+# Только для --pipeline=pretrain_encoder. Входные WAV/FLAC проверяются отдельно от SFT.
+pretrain_encoder:
+  manifest: ${globals:data_dir}/unlabeled/manifest.jsonl
+  device: cuda
+  trainable_layers: 4  # Последние блоки энкодера Whisper
+  mask_ratio: 0.15
+  mask_span_ms: 100
+  encoder_lr: 1.0e-6
+  head_lr: 1.0e-4
+  epochs: 3
+  batch_size: 4
+  gradient_accumulation_steps: 4
+  gradient_checkpointing: true
+  max_grad_norm: 1.0
+  seed: 42

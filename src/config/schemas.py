@@ -40,10 +40,11 @@ class DataSourceConfig(_StrictModel):
 
 
 class DataConfig(_StrictModel):
+    frozen_dir: str | None = None
     audio_dir: str = "data/audio"
     val_fraction: float = Field(0.05, ge=0.0, lt=1.0)
     seed: int = 42
-    sources: dict[str, dict]
+    sources: dict[str, dict] = Field(default_factory=dict)
 
     def enabled_sources(self) -> list[DataSourceConfig]:
         sources = [DataSourceConfig(name=name, **cfg) for name, cfg in self.sources.items()]
@@ -201,3 +202,87 @@ class SynthesisConfig(_StrictModel):
     def enabled_corpus(self) -> list[CorpusSourceConfig]:
         sources = [CorpusSourceConfig(name=name, **cfg) for name, cfg in self.corpus.items()]
         return [s for s in sources if s.enabled]
+
+
+class LoRAConfig(_StrictModel):
+    enabled: bool = Field(False, strict=True)
+    mode: Literal["standard", "blended"] = "standard"
+    r: int = Field(16, gt=0)
+    alpha: int = Field(32, gt=0)
+    dropout: float = Field(0.05, ge=0, lt=1)
+    target_modules: list[Literal["q_proj", "k_proj", "v_proj", "out_proj"]] = Field(
+        default_factory=lambda: ["q_proj", "v_proj"], min_length=1
+    )
+
+
+class ASRModelConfig(_StrictModel):
+    model_name_or_path: str = Field(min_length=1)
+    revision: str = Field("main", min_length=1)
+    lora: LoRAConfig = Field(default_factory=LoRAConfig)
+
+    @classmethod
+    def from_saved(cls, data: dict) -> ASRModelConfig:
+        # Прежний флаг поддерживаем только при чтении сохранённых запусков.
+        fields = data.copy()
+        lora = fields.pop("lora", None) or {}
+        if "LoRA_enable" in fields and "enabled" not in lora:
+            lora = {**lora, "enabled": fields.pop("LoRA_enable")}
+        return cls(**fields, lora=lora)
+
+
+class EncoderPretrainConfig(_StrictModel):
+    """Отдельная адаптация Whisper на аудио без транскрипций."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+    manifest: str = Field(min_length=1)
+    device: Literal["cuda", "cpu", "mps"]
+    trainable_layers: int = Field(gt=0)
+    mask_ratio: float = Field(gt=0, lt=1)
+    mask_span_ms: int = Field(gt=0)
+    encoder_lr: float = Field(gt=0)
+    head_lr: float = Field(gt=0)
+    epochs: int = Field(gt=0)
+    batch_size: int = Field(gt=0)
+    gradient_accumulation_steps: int = Field(gt=0)
+    gradient_checkpointing: bool
+    max_grad_norm: float = Field(gt=0)
+    seed: int = Field(ge=0, lt=2**32)
+
+
+class BaselinePaths(_StrictModel):
+    data_dir: str
+    output_dir: str
+
+
+class OptimizerConfig(_StrictModel):
+    name: Literal["adamw"] = "adamw"
+    learning_rate: float = Field(1e-5, gt=0)
+    weight_decay: float = Field(0.01, ge=0)
+
+
+class SchedulerConfig(_StrictModel):
+    name: Literal["linear"] = "linear"
+    warmup_ratio: float = Field(0.05, ge=0, lt=1)
+
+
+class TrainerConfig(_StrictModel):
+    epochs: int = Field(3, gt=0)
+    batch_size: int = Field(2, gt=0)
+    eval_batch_size: int = Field(4, gt=0)
+    gradient_accumulation_steps: int = Field(8, gt=0)
+    gradient_checkpointing: bool = True
+    max_grad_norm: float = Field(1.0, gt=0)
+    router_loss_weight: float = Field(1.0, gt=0, allow_inf_nan=False)
+    seed: int = 42
+
+
+class TrainingConfig(_StrictModel):
+    """Параметры дообучения ASR и общей валидации."""
+
+    model: ASRModelConfig
+    paths: BaselinePaths
+    device: Literal["cuda", "cpu", "mps"] = "cuda"
+    evaluate_benchmark: bool = True
+    optimizer: OptimizerConfig = Field(default_factory=OptimizerConfig)
+    scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
+    trainer: TrainerConfig = Field(default_factory=TrainerConfig)

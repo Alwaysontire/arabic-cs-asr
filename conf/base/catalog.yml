@@ -1,53 +1,34 @@
-# Дата-каталог
-#
-# Общие данные проекта:  ${data_dir}/processed (реальная речь), ${data_dir}/synthesis (синтетика)
-# Артефакты экспериментов (${runs_dir}/${run_name}/...) появятся вместе с пайплайнами обучения
-
 # --- data_processing ---------------------------------------------------------
 asr_dataset:
   type: pandas.ParquetDataset
-  filepath: ${globals:data_dir}/processed/asr_dataset.parquet
-
-# Тот же файл, но необязательный: синтез работает и без реальных данных (ручные промпты)
-asr_dataset_optional:
-  type: src.datasets.OptionalParquetDataset
   filepath: ${globals:data_dir}/processed/asr_dataset.parquet
 
 dataset_stats:
   type: json.JSONDataset
   filepath: ${globals:data_dir}/processed/stats.json
 
-# --- synthesis ---------------------------------------------------------------
-text_corpus:
-  type: pandas.ParquetDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/corpus.parquet
+# --- prepare_baseline -> training -> inference -> evaluation -----------------
+_baseline: ${asr_path:data_dir}
+_run: ${asr_path:output_dir}
 
-cs_text:
-  type: pandas.ParquetDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/cs_text.parquet
-
-speaker_prompts:
-  type: pandas.ParquetDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/speaker_prompts.parquet
-
-synth_raw:
-  type: pandas.ParquetDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/synth_raw.parquet
-
-# Все синтезированные строки с оценкой судьи и причиной отбраковки — для анализа
-synth_scored:
-  type: pandas.ParquetDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/synth_scored.parquet
-
-# Прошедшие фильтр, формат asr_dataset; необязательный вход будущего mixing
-synth_dataset:
-  type: src.datasets.OptionalParquetDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/synth_dataset.parquet
-
-synth_stats:
+baseline_info:
   type: json.JSONDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/stats.json
+  filepath: ${_baseline}/info.json
 
-synth_report:
-  type: text.TextDataset
-  filepath: ${globals:data_dir}/synthesis/${globals:synth_name}/report.html
+train_artifact:
+  type: json.JSONDataset
+  filepath: ${_run}/run.json
+
+val_predictions:
+  type: pandas.ParquetDataset
+  filepath: ${_run}/predictions/val.parquet
+  save_args:
+    index: false
+
+val_metrics:
+  type: json.JSONDataset
+  filepath: ${_run}/metrics/val.json
+
+encoder_report:
+  type: json.JSONDataset
+  filepath: ${_run}/pretrain.json

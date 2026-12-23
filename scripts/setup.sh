@@ -6,8 +6,6 @@
 #   bash scripts/setup.sh a100       # явно: torch cu126 (Ampere)
 #
 #   uv (если нет) -> Python 3.11 -> uv sync --group <gpu> из uv.lock -> conf/local -> проверки
-#
-# TTS-сервер ставится отдельно: bash scripts/setup_tts.sh <gpu>
 set -euo pipefail
 
 PROJECT_NAME="arabic-cs-asr"
@@ -60,5 +58,4 @@ uv run kedro registry list 2>/dev/null | grep -E '^- ' || echo "[setup] WARN: ke
 echo
 echo "[setup] Done. Day-to-day:"
 echo "  uv run kedro run --pipeline data_processing     # реальные данные -> data/processed/asr_dataset.parquet"
-echo "  uv run kedro run --pipeline synthesis           # синтетика (нужен TTS-сервер: scripts/setup_tts.sh)"
 echo "  uv run pytest                                   # тесты"

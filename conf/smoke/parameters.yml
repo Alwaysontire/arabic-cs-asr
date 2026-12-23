@@ -1,13 +1,7 @@
-# Env smoke: сквозная проверка data_processing и synthesis без GPU, LLM и FireRedTTS3
-#
-#   uv run kedro run --env smoke --pipeline data_processing
-#   uv run --extra tts-server python scripts/tts_server.py --backend dummy &   # тон вместо речи
-#   uv run kedro run --env smoke --pipeline synthesis
-#
-# Корпус уже code-switched (passthrough), промпт — сгенерированный тон, судья — whisper-tiny.
-# Почти всё уйдёт в отбраковку (тон не речь) — проверяется только, что пайплайн проходит.
+# uv run --no-sync kedro run --env smoke
 
 data:
+  frozen_dir: null
   sources:
     smoke:
       enabled: true
@@ -19,23 +13,3 @@ data:
         audio: audio_filepath
         text: text
       dialect: egyptian
-
-synthesis:
-  max_sentences: 8
-  corpus:
-    smoke:
-      enabled: true
-      kind: txt
-      path: tests/fixtures/cs_corpus.txt
-      passthrough: true
-  tts:
-    max_workers: 2
-    prompts:
-      manual:
-        - {name: smoke_tone, wav: tests/fixtures/prompt.wav, text: "عندي مشكلة في الـ router", dialect: egyptian}
-      from_dataset:
-        enabled: false
-  roundtrip:
-    judge_model: openai/whisper-tiny
-    batch_size: 4
-    device: cpu

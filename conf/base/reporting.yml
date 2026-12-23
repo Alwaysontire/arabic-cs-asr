@@ -1,6 +1,0 @@
-# HTML-отчёты (params:reporting)
-
-reporting:
-  synth_name: ${globals:synth_name}
-  plotly: cdn                       # cdn — лёгкий файл; inline — открывается офлайн (~4.5 МБ)
-  n_examples: 30                    # примеров на отбракованные / принятые в отчёте синтеза

@@ -1,0 +1,11 @@
+model:
+  # ID на Hugging Face или каталог локальной модели. Для CTC подойдёт facebook/wav2vec2-xls-r-300m.
+  model_name_or_path: openai/whisper-large-v3
+
+  lora:
+    enabled: false  # true для LoRA, false для полного дообучения
+    mode: standard  # standard | blended (ar, en, fr)
+    r: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: [q_proj, v_proj]

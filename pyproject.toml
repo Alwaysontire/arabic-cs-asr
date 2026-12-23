@@ -25,6 +25,8 @@ dependencies = [
     "accelerate>=1.0",
     "datasets>=3.0",
     "soundfile>=0.12",
+    # Версия декодера, на которой проверены PCM-отпечатки TunSwitch в v1.
+    "av==18.1.1",
     "soxr>=0.3",
     "jiwer>=3.0",
     "requests",

@@ -1,0 +1,3 @@
+paths:
+  data_dir: ${globals:data_dir}/processed/baseline  # train.arrow, val.arrow, benchmark.arrow и info.json
+  output_dir: ${globals:runs_dir}/${globals:run_name}

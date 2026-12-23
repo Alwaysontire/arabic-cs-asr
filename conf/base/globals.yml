@@ -2,8 +2,6 @@
 
 run_name: ${runenv:RUN_NAME, baseline}
 owner: ${runenv:RUN_OWNER, local}
-# Версия синтетики: разные прогоны (другой корпус / промпты / пороги) не перетирают друг друга
-synth_name: ${runenv:SYNTH_NAME, v1}
 
 data_dir: data
 runs_dir: runs/train
