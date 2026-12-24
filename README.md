@@ -30,6 +30,10 @@ bash scripts/setup.sh
 uv run --no-sync kedro registry list
 ```
 
+## Серии экспериментов
+
+[План E01–E07 и журнал результатов](experiments/README.md) охватывают предобучение энкодера, zero-shot, LoRA и Blended LoRA. Проверка входов для первого сравнения на ASR val выполняется командой `uv run --no-sync python -X utf8 scripts/run_experiments.py --check E02`.
+
 ## Запуск
 
 Без `--pipeline` Kedro запускает `data_processing`. Для проверки без корпуса и GPU используйте `uv run --no-sync kedro run --env smoke`.
@@ -111,6 +115,8 @@ RUN_NAME=adapted_01 uv run --no-sync kedro run --pipeline=baseline --env lora \
 | --- | --- | --- |
 | `data_processing` | Сохраняет сплиты v1, нормализует текст и размечает языки слов | `asr_dataset.parquet`, `stats.json` |
 | `prepare_baseline` | Упаковывает каждую выборку отдельно | `train.arrow`, `val.arrow`, `benchmark.arrow`, `info.json` |
+| `pretrain_encoder` | Выбирает энкодер по masked L1 на собственном val | `best/`, `pretrain.json` |
+| `zero_shot` | Оценивает модель на ASR val без обучения | `val.jsonl`, `run.json` |
 | `training` | Выбирает лучшую эпоху по WER на val и один раз оценивает её на benchmark | `best/`, `run.json`, `metrics/benchmark.json`, `predictions/benchmark.parquet` |
 | `inference` | Распознаёт val лучшей моделью | `predictions/val.parquet` |
 | `evaluation` | Считает WER, CER и CS recall на val и по корпусам | `metrics/val.json` |

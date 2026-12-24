@@ -3,6 +3,19 @@
 from src.config.schemas import TextConfig, TrainingConfig
 
 
+def zero_shot_node(model: dict, training: dict, paths: dict, text: dict) -> dict:
+    """Оценка на всём val. Kedro сохраняет run.json через train_artifact."""
+    import mlflow
+
+    from src.training.run import zero_shot
+
+    cfg = TrainingConfig(model=model, paths=paths, **training)
+    report = zero_shot(cfg, TextConfig(**text), save_report=False)
+    if mlflow.active_run():
+        mlflow.log_metrics({f"val_{k}": v for k, v in report["val"]["overall"].items() if v is not None})
+    return report
+
+
 def train_node(baseline_info: dict, model: dict, training: dict, paths: dict, text: dict) -> dict:
     from src.training.run import fit
 

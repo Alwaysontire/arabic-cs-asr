@@ -10,6 +10,7 @@ from src.pipelines.evaluation import create_pipeline as evaluation_pipeline
 from src.pipelines.inference import create_pipeline as inference_pipeline
 from src.pipelines.pretrain_encoder import create_pipeline as pretrain_encoder_pipeline
 from src.pipelines.training import create_pipeline as training_pipeline
+from src.pipelines.training import zero_shot_pipeline
 
 
 def register_pipelines() -> dict[str, Pipeline]:
@@ -23,6 +24,7 @@ def register_pipelines() -> dict[str, Pipeline]:
     return {
         "data_processing": data_processing,
         "pretrain_encoder": pretrain_encoder_pipeline(),
+        "zero_shot": zero_shot_pipeline(),
         "prepare_baseline": prepare,
         "training": training,
         "train_baseline": training,

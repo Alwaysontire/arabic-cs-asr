@@ -118,7 +118,7 @@ def _fit(cfg: TrainingConfig, text: TextConfig, info: dict) -> dict:
     return report
 
 
-def zero_shot(cfg: TrainingConfig, text: TextConfig, limit: int | None = None) -> dict:
+def zero_shot(cfg: TrainingConfig, text: TextConfig, limit: int | None = None, *, save_report: bool = True) -> dict:
     if limit is not None and limit < 1:
         raise ValueError("Лимит val должен быть положительным")
     output = check_output(cfg)
@@ -129,6 +129,8 @@ def zero_shot(cfg: TrainingConfig, text: TextConfig, limit: int | None = None) -
     predictions = predict(asr, selection, cfg.trainer.eval_batch_size)
     save_predictions(predictions, text, output / "val.jsonl")
     report = run_metadata(cfg, text, asr, val.info, mode="zero_shot", limit=limit)
+    report["val_reference_sha256"] = reference_hash(predictions)
     report["val"] = score_predictions(predictions, text)
-    write_json(output / "run.json", report)
+    if save_report:
+        write_json(output / "run.json", report)
     return report
