@@ -1,6 +1,10 @@
 model: openai/whisper-large-v3
 revision: 06f233fe06e710322aca913c1bc4249a0d71fce1
 seed: 42
+cache:
+  data_dir: data/processed/baseline
+  train_sha256: e649b5f080d627ed0fa5727229ebacd1378080d6a044689523c1b52c59606cc6
+  val_sha256: 553e54a89a3a8508b2f2160d7d5766577f52481a30d5abb312a298c31e115730
 experiments:
   - {id: E01, name: encoder_01, mode: pretrain_encoder}
   - {id: E02, name: zero_original_01, mode: zero_shot}

@@ -1,0 +1,91 @@
+import json
+
+import pandas as pd
+import pytest
+
+from src.common.io import read_json, write_json
+from src.config.schemas import TextConfig
+from src.evaluation.error_analysis import analyze, compare, rescored_zero_shot
+from src.evaluation.validation import reference_hash, score_predictions
+
+
+@pytest.fixture
+def saved(tmp_path):
+    text = TextConfig(langid={"latin_backend": "heuristic"})
+    df = pd.DataFrame([
+        dict(utt_id="001", source="cs", reference="انا laptop", langs="ar en", decoded="انا لاب توب"),
+        dict(utt_id="002", source="cs", reference="test هنا bonjour", langs="en ar fr", decoded="TEST هنا"),
+        dict(utt_id="003", source="ar", reference="لا", langs="ar", decoded=" ".join(["لا"] * 10)),
+    ])
+    scores = score_predictions(df, text)
+    for row in [scores["overall"], *scores["by_source"].values()]:
+        del row["cer_foreign"]  # Старый отчёт остаётся пригодным для пересчёта.
+    report = {
+        "mode": "zero_shot", "val_data": {"n": len(df), "sha256": "audio"},
+        "val_reference_sha256": reference_hash(df), "val": scores,
+        "metrics_sha256": "old", "text": text.model_dump(), "decode": {"language": "ar"},
+    }
+    write_json(tmp_path / "run.json", report)
+    df.to_json(tmp_path / "val.jsonl", orient="records", lines=True, force_ascii=False)
+    return tmp_path, report, df
+
+
+def test_analysis_matches_legacy_report_and_keeps_raw_data(saved):
+    directory, report, _ = saved
+    with pytest.raises(ValueError, match="analyze_errors"):
+        rescored_zero_shot(directory, report)
+    result = analyze(directory)
+    source = result["breakdown"]["by_source"]["cs"]
+    assert source["foreign_to_arabic"] == source["foreign_deleted"] == source["foreign_correct"] == 1
+    assert result["breakdown"]["overall"]["insertions_in_repeat_utts"] == 9
+    assert result["scores"]["overall"]["cer_foreign"] == 14 / 17
+    assert result["scores"]["by_source"]["ar"]["cer_foreign"] is None
+    assert read_json(directory / "run.json") == report
+    assert read_json(directory / "errors/val.json") == result
+    assert rescored_zero_shot(directory, report)["val"] == result["scores"]
+    rows = (directory / "errors/val.jsonl").read_text(encoding="utf-8").splitlines()
+    assert json.loads(rows[0])["utt_id"] == "001"
+    assert json.loads(rows[1])["foreign_spans"][1]["hypothesis"] == ""
+    with (directory / "val.jsonl").open("a", encoding="utf-8") as file:
+        file.write("\n")
+    with pytest.raises(ValueError, match="Устаревший"):
+        rescored_zero_shot(directory, report)
+
+
+def test_best_epoch_and_benchmark(saved):
+    directory, report, df = saved
+    report.update(mode="sft", best_epoch=2, epochs=[{}, {"val": report["val"]}])
+    (directory / "val.jsonl").rename(directory / "val-2.jsonl")
+    report["benchmark"] = {
+        **report["val"], "best_epoch": 2, "data": {"n": len(df), "sha256": "bench"},
+        "reference_sha256": reference_hash(df),
+    }
+    write_json(directory / "run.json", report)
+    (directory / "predictions").mkdir()
+    df.to_parquet(directory / "predictions/benchmark.parquet", index=False)
+    val = analyze(directory)
+    bench = analyze(directory, "benchmark")
+    assert val["scores"] == bench["scores"]
+    assert bench["data_sha256"] == "bench"
+    with pytest.raises(ValueError, match="split"):
+        compare(val, bench)
+    assert compare(bench, bench)["overall"]["wer"] == 0
+    assert "cer_foreign" not in compare(bench, bench)["by_source"]["ar"]
+    for field in ("data_sha256", "reference_sha256", "text", "decode", "metrics_sha256"):
+        with pytest.raises(ValueError, match=field):
+            compare(bench, {**bench, field: "changed"})
+
+
+@pytest.mark.parametrize("field,value", [
+    ("utt_id", "002"), ("reference", "other"), ("decoded", "other"), ("langs", "ar"),
+])
+def test_bad_predictions_are_rejected(saved, field, value):
+    directory, report, df = saved
+    df.loc[0, field] = value
+    if field == "langs":
+        report["val_reference_sha256"] = reference_hash(df)
+        write_json(directory / "run.json", report)
+    df.to_json(directory / "val.jsonl", orient="records", lines=True, force_ascii=False)
+    with pytest.raises(ValueError):
+        analyze(directory)
+    assert not (directory / "errors/val.json").exists()

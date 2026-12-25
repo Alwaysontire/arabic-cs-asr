@@ -1,0 +1,11 @@
+model: openai/whisper-large-v3
+revision: 06f233fe06e710322aca913c1bc4249a0d71fce1
+seed: 42
+cache:
+  data_dir: data/processed/baseline-v4
+  train_sha256: b68223f6f8849913440db363eb516d5b117dd774ff2eef8bff13b552065ac0d1
+  val_sha256: 892ec2749c40cbc9ec92e318405f599392bb99c7684a23be7269c576dc2649f9
+experiments:
+  - {id: E08, name: zero_original_v4_01, mode: zero_shot}
+  - {id: E09, name: lora_original_v4_01, mode: standard}
+  - {id: E10, name: blended_original_v4_01, mode: blended}

@@ -52,6 +52,21 @@ def test_matrix_and_checkpoint_dependency(plan):
             assert p["training"]["optimizer"]["learning_rate"] == 1e-4
 
 
+def test_v4_is_separate_and_starts_from_original(plan):
+    new = Plan.model_validate(OmegaConf.to_container(OmegaConf.load("experiments/whisper-v4.yml")))
+    assert parameters(plan, plan.experiments[1])["paths"]["data_dir"] == "data/processed/baseline"
+    with pytest.raises(ValueError, match="SHA-256"):
+        plan.cache.check("val", {"sha256": new.cache.val_sha256})
+    assert not {e.name for e in plan.experiments}.intersection(e.name for e in new.experiments)
+    for exp in new.experiments:
+        params = parameters(new, exp)
+        assert params["paths"]["data_dir"] == "data/processed/baseline-v4"
+        assert params["model"]["model_name_or_path"] == plan.model
+        assert params["training"]["evaluate_benchmark"] is False
+    with pytest.raises(ValueError, match="SHA-256"):
+        new.cache.check("val", {"sha256": new.cache.train_sha256})
+
+
 def test_launch_isolated(plan, monkeypatch):
     monkeypatch.setenv("RUN_ID", "old")
     monkeypatch.setenv("MLFLOW_RUN_ID", "old")
@@ -70,6 +85,7 @@ def test_zero_shot_and_report(plan, prepared, local_whisper, monkeypatch):
     assert register_pipelines()["zero_shot"].outputs() == {"train_artifact"}
     exp = plan.experiments[1]
     plan.model = str(local_whisper)
+    plan.cache.val_sha256 = read_json(prepared / "info.json")["val"]["sha256"]
     params = parameters(plan, exp)
     params["training"]["device"] = "cpu"
     params["paths"]["data_dir"] = str(prepared)
@@ -89,6 +105,8 @@ def test_zero_shot_and_report(plan, prepared, local_whisper, monkeypatch):
     assert [r["source"] for r in rows] == ["overall", "fixture"]
     assert rows[0]["val_reference_sha256"] == report["val_reference_sha256"]
     assert float(rows[0]["wer"]) == report["val"]["overall"]["wer"]
+    assert float(rows[0]["cer_foreign"]) == report["val"]["overall"]["cer_foreign"]
+    assert rows[0]["data_dir"] == str(prepared)
     report["val_limit"] = 1
     write_json(path, report)
     with pytest.raises(ValueError, match="E02"):
@@ -109,6 +127,7 @@ def test_comparison_uses_selected_epoch(plan, tmp_path, monkeypatch):
         pretrain.id: {"best_epoch": 3, "best_val_l1": 0.19},
         lora.id: {
             "mode": "sft", "best_epoch": 1, "epochs": scores,
+            "config": {"paths": {"data_dir": "cache"}}, "train_data": {"sha256": "train"},
             "val_data": {"sha256": "audio"}, "val_reference_sha256": "refs",
         },
     }
@@ -120,6 +139,7 @@ def test_comparison_uses_selected_epoch(plan, tmp_path, monkeypatch):
     assert rows["E01"]["val_l1"] == "0.19" and not rows["E01"]["wer"]
     assert rows["E02"]["status"] == "pending"
     assert rows["E04"]["wer"] == "0.25"
+    assert rows["E04"]["train_sha256"] == "train"
 
 
 def test_check_never_launches_or_writes(monkeypatch):

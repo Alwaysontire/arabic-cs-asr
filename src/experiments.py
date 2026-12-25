@@ -16,12 +16,16 @@ from src.common.io import read_json
 from src.common.paths import atomic_write
 from src.config.schemas import EncoderPretrainConfig, TextConfig, TrainingConfig
 from src.evaluation import metrics
+from src.evaluation.error_analysis import rescored_zero_shot
 from src.settings import CONFIG_LOADER_ARGS, CONFIG_LOADER_CLASS
 from src.training.datasets import SpeechDataset
 
 RUNS = Path("runs/train")
 HOLDOUTS = "data/unlabeled/holdouts"
-METRICS = ("wer", "cer", "cs_recall", "pier", "n_utts", "n_foreign_ref")
+METRICS = (
+    "wer", "cer", "cer_foreign", "cs_recall", "pier", "script_confusion",
+    "n_utts", "n_foreign_ref", "n_foreign_spans", "n_foreign_chars",
+)
 
 
 class Experiment(BaseModel):
@@ -40,11 +44,25 @@ class Experiment(BaseModel):
         return "training" if self.mode in ("standard", "blended") else self.mode
 
 
+class ASRCache(BaseModel):
+    """Один набор данных для всех сравнений плана. Benchmark при подборе не читаем."""
+    model_config = ConfigDict(extra="forbid")
+    data_dir: str = Field(min_length=1, pattern=r"^[^,\r\n]+$")
+    train_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    val_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    def check(self, split: str, info: dict) -> None:
+        digest = {"train": self.train_sha256, "val": self.val_sha256}[split]
+        if info["sha256"] != digest:
+            raise ValueError(f"{split}: SHA-256 не совпадает с планом")
+
+
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: str = Field(min_length=1, pattern=r"^[^,\r\n]+$")
     revision: str = Field(min_length=1, pattern=r"^[^,\r\n]+$")
     seed: int = Field(ge=0, lt=2**32)
+    cache: ASRCache | None = None
     experiments: list[Experiment] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -83,6 +101,8 @@ class Plan(BaseModel):
             "training.evaluate_benchmark": False,
             "training.trainer.seed": self.seed,
         }
+        if self.cache and exp.mode != "pretrain_encoder":
+            params["paths.data_dir"] = Path(self.cache.data_dir).as_posix()
         if exp.mode == "pretrain_encoder":
             params.update({"data.frozen_dir": HOLDOUTS, "pretrain_encoder.seed": self.seed})
         return [f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in params.items()]
@@ -111,6 +131,8 @@ def check_inputs(plan: Plan, exp: Experiment) -> None:
         device = cfg.device
         for split in (["val", "train"] if exp.pipeline == "training" else ["val"]):
             dataset = SpeechDataset(Path(cfg.paths.data_dir), split, TextConfig(**params["text"]))
+            if plan.cache:
+                plan.cache.check(split, dataset.info)
             print(f"{exp.id} {split}: {len(dataset)} записей, SHA-256 {dataset.info['sha256']}")
     if device == "cuda":
         import torch
@@ -152,11 +174,18 @@ def completed(plan: Plan, exp: Experiment) -> dict | None:
     else:
         cfg = TrainingConfig(model=params["model"], paths=params["paths"], **params["training"])
         info = read_json(Path(cfg.paths.data_dir) / "info.json")
+        if plan.cache:
+            plan.cache.check("val", info["val"])
+            if exp.pipeline == "training":
+                plan.cache.check("train", info["train"])
+        metrics_hash = sha256_of_file(Path(metrics.__file__))
+        if report["mode"] == exp.mode == "zero_shot" and report["metrics_sha256"] != metrics_hash:
+            report = rescored_zero_shot(exp.output, report)
         valid = (
             report["config"] == cfg.model_dump() and report["text"] == TextConfig(**params["text"]).model_dump()
             and report["val_data"] == info["val"] and report["val_limit"] is None
             and bool(report.get("val_reference_sha256"))
-            and report["metrics_sha256"] == sha256_of_file(Path(metrics.__file__))
+            and report["metrics_sha256"] == metrics_hash
         )
         if exp.pipeline == "training":
             weights = "blended_model.pt" if exp.mode == "blended" else "adapter_model.safetensors"
@@ -185,13 +214,15 @@ def launch(plan: Plan, exp: Experiment) -> None:
 
 
 def comparison(plan: Plan, path: Path) -> None:
-    fields = ["id", "name", "mode", "encoder", "status", "source", "best_epoch", "val_l1",
-              *METRICS, "val_sha256", "val_reference_sha256"]
+    fields = ["id", "name", "mode", "encoder", "data_dir", "status", "source", "best_epoch", "val_l1",
+              *METRICS, "train_sha256", "val_sha256", "val_reference_sha256"]
     with atomic_write(path, mode="w", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for exp in plan.experiments:
             row = exp.model_dump()
+            if plan.cache and exp.mode != "pretrain_encoder":
+                row["data_dir"] = plan.cache.data_dir
             try:
                 report = completed(plan, exp)
             except (OSError, ValueError, KeyError) as exc:
@@ -206,6 +237,11 @@ def comparison(plan: Plan, path: Path) -> None:
                 writer.writerow(dict(row, val_l1=report["best_val_l1"]))
                 continue
             scores = val_scores(report)
-            row.update(val_sha256=report["val_data"]["sha256"], val_reference_sha256=report["val_reference_sha256"])
+            row.update(
+                data_dir=report["config"]["paths"]["data_dir"],
+                train_sha256=report.get("train_data", {}).get("sha256"),
+                val_sha256=report["val_data"]["sha256"],
+                val_reference_sha256=report["val_reference_sha256"],
+            )
             for source, values in [("overall", scores["overall"]), *scores["by_source"].items()]:
                 writer.writerow(dict(row, source=source, **{k: values.get(k) for k in METRICS}))

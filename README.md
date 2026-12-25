@@ -32,7 +32,7 @@ uv run --no-sync kedro registry list
 
 ## Серии экспериментов
 
-[План E01–E07 и журнал результатов](experiments/README.md) охватывают предобучение энкодера, zero-shot, LoRA и Blended LoRA. Проверка входов для первого сравнения на ASR val выполняется командой `uv run --no-sync python -X utf8 scripts/run_experiments.py --check E02`.
+[Планы и журнал результатов](experiments/README.md) охватывают предобучение энкодера, zero-shot, LoRA и Blended LoRA. E01–E07 используют v1. Для готового кэша v4 предусмотрен [отдельный план E08–E10](experiments/whisper-v4.yml) с исходным Whisper. В журнале есть команды проверки данных и разбора CER на иноязычных вставках по сохранённым предсказаниям.
 
 ## Запуск
 
@@ -119,7 +119,7 @@ RUN_NAME=adapted_01 uv run --no-sync kedro run --pipeline=baseline --env lora \
 | `zero_shot` | Оценивает модель на ASR val без обучения | `val.jsonl`, `run.json` |
 | `training` | Выбирает лучшую эпоху по WER на val и один раз оценивает её на benchmark | `best/`, `run.json`, `metrics/benchmark.json`, `predictions/benchmark.parquet` |
 | `inference` | Распознаёт val лучшей моделью | `predictions/val.parquet` |
-| `evaluation` | Считает WER, CER и CS recall на val и по корпусам | `metrics/val.json` |
+| `evaluation` | Считает WER, CER, CER на вставках и CS recall на val и по корпусам | `metrics/val.json` |
 
 ### Граф `full`
 
