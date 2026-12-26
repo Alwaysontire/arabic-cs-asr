@@ -1,0 +1,37 @@
+{
+  "shared_pcm": {
+    "v1": {
+      "n": 2042,
+      "n_words": 34146,
+      "errors": 28192,
+      "wer": 0.8256311134539916,
+      "repeat": 20,
+      "unique": 2018
+    },
+    "v4": {
+      "n": 2042,
+      "n_words": 34146,
+      "errors": 28192,
+      "wer": 0.8256311134539916,
+      "repeat": 20,
+      "unique": 2018
+    },
+    "n_normalized_hypotheses_differ": 0
+  },
+  "only_val_v1": {
+    "n": 186,
+    "n_words": 2840,
+    "errors": 1964,
+    "wer": 0.6915492957746479,
+    "repeat": 1,
+    "unique": 184
+  },
+  "only_val_v4": {
+    "n": 1874,
+    "n_words": 22959,
+    "errors": 17872,
+    "wer": 0.7784311163378196,
+    "repeat": 15,
+    "unique": 1766
+  }
+}

@@ -19,6 +19,11 @@ from src.text.normalize import normalize_text
 REPEAT_THRESHOLD = 10
 
 
+def longest_repeat(words: list[str]) -> int:
+    """Максимальное число повторений одного слова подряд в нормализованной гипотезе."""
+    return max((sum(1 for _ in group) for _, group in groupby(words)), default=0)
+
+
 def _inputs(directory: Path, report: dict, split: str):
     if split == "benchmark":
         scores = report.get("benchmark") or read_json(directory / "metrics/benchmark.json")
@@ -28,7 +33,7 @@ def _inputs(directory: Path, report: dict, split: str):
         return path, scores["data"], scores["reference_sha256"], scores
     if split != "val" or report.get("val_limit") is not None:
         raise ValueError("Нужна полная выборка val или benchmark")
-    if report["mode"] == "zero_shot":
+    if report["mode"] in ("zero_shot", "redecode"):
         path, scores = directory / "val.jsonl", report["val"]
     else:
         epoch = report["best_epoch"]
@@ -68,7 +73,7 @@ def _diagnose(row, text: TextConfig):
             else:
                 counts["foreign_correct" if op == "C" else "foreign_deleted"] += 1
 
-    repeat = max((sum(1 for _ in group) for _, group in groupby(hyp_w)), default=0)
+    repeat = longest_repeat(hyp_w)
     counts["repeat_utts"] = int(repeat >= REPEAT_THRESHOLD)
     counts["insertions_in_repeat_utts"] = counts["I"] if counts["repeat_utts"] else 0
     detail = {
