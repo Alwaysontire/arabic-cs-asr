@@ -57,12 +57,21 @@ class ASRCache(BaseModel):
             raise ValueError(f"{split}: SHA-256 не совпадает с планом")
 
 
+class TrainingBatch(BaseModel):
+    """Общие параметры батча для сопоставимых запусков LoRA и Blended LoRA."""
+    model_config = ConfigDict(extra="forbid")
+    batch_size: int = Field(gt=0)
+    gradient_accumulation_steps: int = Field(gt=0)
+    gradient_checkpointing: bool
+
+
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: str = Field(min_length=1, pattern=r"^[^,\r\n]+$")
     revision: str = Field(min_length=1, pattern=r"^[^,\r\n]+$")
     seed: int = Field(ge=0, lt=2**32)
     cache: ASRCache | None = None
+    training_batch: TrainingBatch | None = None
     experiments: list[Experiment] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -103,6 +112,9 @@ class Plan(BaseModel):
         }
         if self.cache and exp.mode != "pretrain_encoder":
             params["paths.data_dir"] = Path(self.cache.data_dir).as_posix()
+        if self.training_batch and exp.pipeline == "training":
+            for key, value in self.training_batch.model_dump().items():
+                params[f"training.trainer.{key}"] = value
         if exp.mode == "pretrain_encoder":
             params.update({"data.frozen_dir": HOLDOUTS, "pretrain_encoder.seed": self.seed})
         return [f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in params.items()]

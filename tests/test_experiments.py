@@ -67,6 +67,24 @@ def test_v4_is_separate_and_starts_from_original(plan):
         new.cache.check("val", {"sha256": new.cache.train_sha256})
 
 
+def test_training_batch_preserves_effective_batch_and_does_not_change_zero_shot(plan):
+    baseline = plan.model_copy(update={"training_batch": None})
+    for exp in plan.experiments:
+        if exp.pipeline != "training":
+            assert plan.overrides(exp) == baseline.overrides(exp)
+            continue
+        trainer = parameters(plan, exp)["training"]["trainer"]
+        assert trainer["batch_size"] == trainer["gradient_accumulation_steps"] == 4
+        assert trainer["gradient_checkpointing"] is False
+        old = parameters(baseline, exp)["training"]["trainer"]
+        assert old["batch_size"] * old["gradient_accumulation_steps"] == 16
+        assert trainer["eval_batch_size"] == old["eval_batch_size"]
+    raw = plan.model_dump()
+    raw["training_batch"]["batch_size"] = 0
+    with pytest.raises(ValidationError, match="batch_size"):
+        Plan.model_validate(raw)
+
+
 def test_launch_isolated(plan, monkeypatch):
     monkeypatch.setenv("RUN_ID", "old")
     monkeypatch.setenv("MLFLOW_RUN_ID", "old")
