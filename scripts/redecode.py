@@ -3,9 +3,11 @@
 import argparse
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import pandas as pd
+import torch
 from torch.utils.data import Subset
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -17,9 +19,41 @@ from src.evaluation.error_analysis import REPEAT_THRESHOLD, longest_repeat  # no
 from src.evaluation.validation import reference_hash, score_predictions  # noqa: E402
 from src.prediction.infer import predict, save_predictions  # noqa: E402
 from src.text.normalize import normalize_text  # noqa: E402
+from src.training.blended import LANGUAGES  # noqa: E402
 from src.training.datasets import SpeechDataset  # noqa: E402
 from src.training.model import WhisperASR, build_model  # noqa: E402
 from src.training.run import check_output, run_metadata  # noqa: E402
+
+
+def router_summary(predictions, weights):
+    """Сравниваем веса с долями слов в каждой реплике только после декодирования."""
+    if weights.shape != (len(predictions), len(LANGUAGES)):
+        raise ValueError("Число весов роутера не совпадает с предсказаниями")
+    shares = []
+    for row in predictions.itertuples(index=False):
+        tags = row.langs.split()
+        if not tags or len(tags) != len(row.reference.split()) or set(tags).difference(LANGUAGES):
+            raise ValueError("Неверная разметка языков в val")
+        shares.append([tags.count(lang) / len(tags) for lang in LANGUAGES])
+    target = torch.tensor(shares, dtype=torch.float64)
+    weights = weights.cpu().double()
+
+    def summary(mask):
+        top = weights[mask].argmax(dim=1).bincount(minlength=len(LANGUAGES))
+        return {
+            "n_utts": int(mask.sum()),
+            "mean_reference_share": dict(zip(LANGUAGES, target[mask].mean(0).tolist(), strict=True)),
+            "mean_router_weight": dict(zip(LANGUAGES, weights[mask].mean(0).tolist(), strict=True)),
+            "largest_weight_count": dict(zip(LANGUAGES, top.tolist(), strict=True)),
+        }
+
+    return {
+        "overall": summary(torch.ones(len(predictions), dtype=torch.bool)),
+        "by_reference_majority": {
+            lang: summary(target[:, i] > 0.5)
+            for i, lang in enumerate(LANGUAGES) if (target[:, i] > 0.5).any()
+        },
+    }
 
 
 def score_fallback(run: Path, output: Path) -> dict:
@@ -84,9 +118,22 @@ def redecode(run: Path, output: Path, ngram_size: int) -> dict:
 
     asr.decode = {**asr.decode, "no_repeat_ngram_size": ngram_size}
     output.mkdir(parents=True, exist_ok=False)
-    predictions = predict(asr, val, batch_size)
+    weights = []
+
+    def observe(_module, _args, logits):
+        weights.append(logits.detach().softmax(-1))
+
+    hook = asr.model.language_router.register_forward_hook(observe) if asr.blend else nullcontext()
+    with hook:
+        predictions = predict(asr, val, batch_size)
     if reference_hash(predictions) != parent["val_reference_sha256"]:
         raise ValueError("Состав или эталоны val изменились")
+    if asr.blend:
+        write_json(output / "router.json", {
+            "parent_run_sha256": sha256_of_file(run / "run.json"),
+            "val_reference_sha256": parent["val_reference_sha256"],
+            **router_summary(predictions, torch.cat(weights)),
+        })
     save_predictions(predictions, text, output / "val.jsonl")
     report = run_metadata(cfg, text, asr, val.info, mode="redecode")
     report.update(

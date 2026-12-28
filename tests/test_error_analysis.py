@@ -3,6 +3,8 @@ import json
 import pandas as pd
 import pytest
 
+from scripts.compare_groups import indexed, load_run, paired
+from src.common.hashing import sha256_of_file
 from src.common.io import read_json, write_json
 from src.config.schemas import TextConfig
 from src.evaluation.error_analysis import analyze, compare, rescored_zero_shot
@@ -50,6 +52,60 @@ def test_analysis_matches_legacy_report_and_keeps_raw_data(saved):
         file.write("\n")
     with pytest.raises(ValueError, match="Устаревший"):
         rescored_zero_shot(directory, report)
+
+
+def test_paired_groups_keep_recordings_and_corpora_together(saved):
+    directory, report, df = saved
+    _, before = load_run(directory)
+    retry = directory / "retry"
+    fixed = df.assign(decoded=df.reference)
+    variant = {
+        **report, "mode": "redecode", "parent_run_sha256": sha256_of_file(directory / "run.json"),
+        "decode": {**report["decode"], "no_repeat_ngram_size": 4},
+        "val": score_predictions(fixed, TextConfig(**report["text"])),
+    }
+    write_json(retry / "run.json", variant)
+    fixed.to_json(retry / "val.jsonl", orient="records", lines=True, force_ascii=False)
+    _, after = load_run(directory, retry)
+    # Две первые гипотезы тоже можно исправить, но только в третьей есть 10 повторов.
+    groups = {k: {"group": r["source"]} for k, r in before.items()}
+    result = paired(before, after, groups)
+    assert result["groups"] == {"ar": 1, "cs": 1}
+    assert result["utterance_word_error_counts"] == {"equal": 2, "better": 1}
+    # Девять лишних слов на шесть эталонных. В каждом корпусе по одной группе.
+    assert result["delta_percentage_points"]["wer"] == {"delta": -150.0, "p025": -150.0, "p975": -150.0}
+    assert result["delta_percentage_points"]["cs_recall"]["delta"] == 0
+    assert result["delta_percentage_points"]["cer_foreign"]["delta"] == 0
+    assert paired(after, before, groups)["delta_percentage_points"]["wer"]["delta"] == 150
+    with pytest.raises(ValueError, match="ID"):
+        paired(before, after, {})
+    with pytest.raises(ValueError, match="корпусу"):
+        paired(before, after, {k: {"group": "shared"} for k in before})
+    write_json(retry / "run.json", {**variant, "parent_run_sha256": "wrong"})
+    with pytest.raises(ValueError, match="Чекпойнт"):
+        load_run(directory, retry)
+
+
+def test_group_resampling_handles_draws_without_foreign_words(saved):
+    directory, _, _ = saved
+    _, rows = load_run(directory)
+    before = {k: {**v, "source": "mixed"} for k, v in rows.items()}
+    after = {**before, "003": {**before["003"], "I": 0}}
+    groups = {k: {"group": int(k == "003")} for k in rows}
+    result = paired(before, after, groups)
+    # Обе группы могут быть выбраны дважды. Во второй нет иностранных слов.
+    metrics = result["delta_percentage_points"]
+    assert metrics["wer"] == {"delta": -150.0, "p025": -900.0, "p975": 0.0}
+    for metric in ("cs_recall", "cer_foreign"):
+        assert 0 < metrics[metric]["n_defined"] < result["samples"]
+        assert metrics[metric]["p025"] == metrics[metric]["p975"] == 0
+
+
+def test_group_manifest_rejects_duplicate_ids(tmp_path):
+    path = tmp_path / "manifest.jsonl"
+    path.write_text('{"id":"a","group":"x"}\n' * 2, encoding="utf-8")
+    with pytest.raises(ValueError, match="Повтор id"):
+        indexed(path, "id")
 
 
 def test_best_epoch_and_benchmark(saved):
