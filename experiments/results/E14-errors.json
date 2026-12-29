@@ -1,0 +1,242 @@
+{
+  "split": "val",
+  "data_sha256": "892ec2749c40cbc9ec92e318405f599392bb99c7684a23be7269c576dc2649f9",
+  "reference_sha256": "2c8d47c013e4d8ff6810b88f2f46fa184ae4901264a8bb01f64330e2fc85d003",
+  "run_sha256": "1607901d77e3f11e7ff129b796766abf29d8a1c105206800749b02b6702002fe",
+  "predictions_sha256": "bbd13c436ee8a4a9d133f927659e03b0afc33e36a3577cd247364b7fb88719ee",
+  "metrics_sha256": "af9ceee038c8f3d485f1d7f0a1831bef61c99f2449fe86328f7ce78d4c59f496",
+  "text": {
+    "normalize": {
+      "remove_diacritics": true,
+      "remove_tatweel": true,
+      "normalize_alef": true,
+      "normalize_ya": false,
+      "normalize_ta_marbuta": false,
+      "arabic_digits": true,
+      "lowercase_latin": true,
+      "remove_punct": true
+    },
+    "langid": {
+      "latin_backend": "lingua",
+      "lingua_min_words": 2,
+      "default_latin": "en"
+    },
+    "markup": {
+      "style": "none",
+      "switch_token": "<|cs|>",
+      "open_tokens": {
+        "en": "<|cs_en|>",
+        "fr": "<|cs_fr|>"
+      },
+      "close_token": "<|cs_end|>"
+    }
+  },
+  "decode": {
+    "language": "ar",
+    "task": "transcribe",
+    "return_timestamps": false,
+    "do_sample": false,
+    "num_beams": 1
+  },
+  "scores": {
+    "overall": {
+      "wer": 0.2876280535855004,
+      "cer": 0.12127912851497345,
+      "cer_matrix": 0.12707508900490486,
+      "cer_foreign": 0.11991155369613286,
+      "len_ratio": 1.002871902635496,
+      "cs_recall": 0.8355723224144277,
+      "cs_precision": 0.852916314454776,
+      "pier": 0.16442767758557233,
+      "script_confusion": 0.06054471843945528,
+      "switch_f1": 0.8982121884379486,
+      "markup_f1": null,
+      "n_utts": 3916,
+      "n_ref_words": 57105,
+      "n_foreign_ref": 10868,
+      "n_foreign_spans": 4616,
+      "n_foreign_chars": 62863,
+      "foreign_char_errors": 7538
+    },
+    "by_source": {
+      "TEDxTN": {
+        "wer": 0.31402046229632435,
+        "cer": 0.13746199507745765,
+        "cer_matrix": 0.14899693083192747,
+        "cer_foreign": 0.12303916337637393,
+        "len_ratio": 1.0121636983705948,
+        "cs_recall": 0.8219720024345709,
+        "cs_precision": 0.8287818349186867,
+        "pier": 0.17802799756542909,
+        "script_confusion": 0.05462568472306756,
+        "switch_f1": 0.8762656147271531,
+        "markup_f1": null,
+        "n_utts": 1867,
+        "n_ref_words": 26390,
+        "n_foreign_ref": 6572,
+        "n_foreign_spans": 2342,
+        "n_foreign_chars": 37484,
+        "foreign_char_errors": 4612
+      },
+      "ArzEn": {
+        "wer": 0.250822405479699,
+        "cer": 0.10233912670114063,
+        "cer_matrix": 0.1085497047642158,
+        "cer_foreign": 0.09702843753328363,
+        "len_ratio": 0.9931053129647154,
+        "cs_recall": 0.8849129593810445,
+        "cs_precision": 0.9098442161087172,
+        "pier": 0.11508704061895551,
+        "script_confusion": 0.052869116698903935,
+        "switch_f1": 0.9387056627255757,
+        "markup_f1": null,
+        "n_utts": 1230,
+        "n_ref_words": 22191,
+        "n_foreign_ref": 3102,
+        "n_foreign_spans": 1848,
+        "n_foreign_chars": 18778,
+        "foreign_char_errors": 1822
+      },
+      "TunSwitchCS": {
+        "wer": 0.49101796407185627,
+        "cer": 0.2688888888888889,
+        "cer_matrix": 0.2814814814814815,
+        "cer_foreign": 0.20710059171597633,
+        "len_ratio": 1.1437125748502994,
+        "cs_recall": 0.8412698412698413,
+        "cs_precision": 0.7910447761194029,
+        "pier": 0.15873015873015872,
+        "script_confusion": 0.06349206349206349,
+        "switch_f1": 0.759493670886076,
+        "markup_f1": null,
+        "n_utts": 14,
+        "n_ref_words": 167,
+        "n_foreign_ref": 63,
+        "n_foreign_spans": 23,
+        "n_foreign_chars": 338,
+        "foreign_char_errors": 70
+      },
+      "TunSwitchTO": {
+        "wer": 0.437847866419295,
+        "cer": 0.13671444321940462,
+        "cer_matrix": 0.1348768834987137,
+        "cer_foreign": null,
+        "len_ratio": 0.9962894248608535,
+        "cs_recall": null,
+        "cs_precision": 0.0,
+        "pier": null,
+        "script_confusion": null,
+        "switch_f1": 0.0,
+        "markup_f1": null,
+        "n_utts": 67,
+        "n_ref_words": 539,
+        "n_foreign_ref": 0,
+        "n_foreign_spans": 0,
+        "n_foreign_chars": 0,
+        "foreign_char_errors": 0
+      },
+      "ZAEBUC-Spoken": {
+        "wer": 0.28830903044256845,
+        "cer": 0.11176808123144476,
+        "cer_matrix": 0.10737050004488734,
+        "cer_foreign": 0.16509659907392624,
+        "len_ratio": 0.9966743412637503,
+        "cs_recall": 0.7789566755083996,
+        "cs_precision": 0.845489443378119,
+        "pier": 0.22104332449160036,
+        "script_confusion": 0.11582670203359859,
+        "switch_f1": 0.8344370860927153,
+        "markup_f1": null,
+        "n_utts": 738,
+        "n_ref_words": 7818,
+        "n_foreign_ref": 1131,
+        "n_foreign_spans": 403,
+        "n_foreign_chars": 6263,
+        "foreign_char_errors": 1034
+      }
+    }
+  },
+  "repeat_threshold": 10,
+  "breakdown": {
+    "overall": {
+      "C": 42873,
+      "S": 12203,
+      "D": 2029,
+      "I": 2193,
+      "foreign_correct": 9081,
+      "foreign_deleted": 284,
+      "foreign_to_arabic": 658,
+      "foreign_to_latin": 831,
+      "foreign_to_other": 14,
+      "repeat_utts": 2,
+      "insertions_in_repeat_utts": 538
+    },
+    "by_source": {
+      "TEDxTN": {
+        "C": 19342,
+        "S": 6130,
+        "D": 918,
+        "I": 1239,
+        "foreign_correct": 5402,
+        "foreign_deleted": 173,
+        "foreign_to_arabic": 359,
+        "foreign_to_latin": 627,
+        "foreign_to_other": 11,
+        "repeat_utts": 2,
+        "insertions_in_repeat_utts": 538
+      },
+      "ArzEn": {
+        "C": 17306,
+        "S": 4051,
+        "D": 834,
+        "I": 681,
+        "foreign_correct": 2745,
+        "foreign_deleted": 65,
+        "foreign_to_arabic": 164,
+        "foreign_to_latin": 126,
+        "foreign_to_other": 2,
+        "repeat_utts": 0,
+        "insertions_in_repeat_utts": 0
+      },
+      "TunSwitchCS": {
+        "C": 114,
+        "S": 48,
+        "D": 5,
+        "I": 29,
+        "foreign_correct": 53,
+        "foreign_deleted": 1,
+        "foreign_to_arabic": 4,
+        "foreign_to_latin": 5,
+        "foreign_to_other": 0,
+        "repeat_utts": 0,
+        "insertions_in_repeat_utts": 0
+      },
+      "TunSwitchTO": {
+        "C": 321,
+        "S": 198,
+        "D": 20,
+        "I": 18,
+        "foreign_correct": 0,
+        "foreign_deleted": 0,
+        "foreign_to_arabic": 0,
+        "foreign_to_latin": 0,
+        "foreign_to_other": 0,
+        "repeat_utts": 0,
+        "insertions_in_repeat_utts": 0
+      },
+      "ZAEBUC-Spoken": {
+        "C": 5790,
+        "S": 1776,
+        "D": 252,
+        "I": 226,
+        "foreign_correct": 881,
+        "foreign_deleted": 45,
+        "foreign_to_arabic": 131,
+        "foreign_to_latin": 73,
+        "foreign_to_other": 1,
+        "repeat_utts": 0,
+        "insertions_in_repeat_utts": 0
+      }
+    }
+  }
+}

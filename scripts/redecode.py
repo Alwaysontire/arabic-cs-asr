@@ -1,4 +1,4 @@
-"""Оценка запрета повторных n-грамм токенов на том же val и чекпойнте Whisper."""
+"""Повторное декодирование и контроль смеси Blended LoRA на том же val и чекпойнте Whisper."""
 
 import argparse
 import json
@@ -19,7 +19,7 @@ from src.evaluation.error_analysis import REPEAT_THRESHOLD, longest_repeat  # no
 from src.evaluation.validation import reference_hash, score_predictions  # noqa: E402
 from src.prediction.infer import predict, save_predictions  # noqa: E402
 from src.text.normalize import normalize_text  # noqa: E402
-from src.training.blended import LANGUAGES  # noqa: E402
+from src.training.blended import LANGUAGES, language_targets  # noqa: E402
 from src.training.datasets import SpeechDataset  # noqa: E402
 from src.training.model import WhisperASR, build_model  # noqa: E402
 from src.training.run import check_output, run_metadata  # noqa: E402
@@ -56,12 +56,20 @@ def router_summary(predictions, weights):
     }
 
 
+def repeat_mask(predictions, text):
+    return predictions.decoded.map(
+        lambda value: longest_repeat(normalize_text(value, text.normalize).split()) >= REPEAT_THRESHOLD
+    )
+
+
 def score_fallback(run: Path, output: Path) -> dict:
     """Оценка на сохранённых гипотезах. Для выбора версии используем только исходную гипотезу."""
     parent = read_json(run / "run.json")
     variant = read_json(output / "run.json")
     if variant["parent_run_sha256"] != sha256_of_file(run / "run.json"):
         raise ValueError("Повторное декодирование выполнено для другого запуска")
+    if "no_repeat_ngram_size" not in variant["decode"] or "routing" in variant:
+        raise ValueError("Для замены нужен полный проход с запретом повторов и исходной маршрутизацией")
     text = TextConfig(**parent["text"])
 
     def load(path):
@@ -73,9 +81,7 @@ def score_fallback(run: Path, output: Path) -> dict:
 
     original = load(run / f"val-{parent['best_epoch']}.jsonl")
     alternate = load(output / "val.jsonl")
-    use_alternate = original.decoded.map(
-        lambda value: longest_repeat(normalize_text(value, text.normalize).split()) >= REPEAT_THRESHOLD
-    )
+    use_alternate = repeat_mask(original, text)
     original.loc[use_alternate, "decoded"] = alternate.loc[original.index[use_alternate], "decoded"]
     result = {
         "parent_run_sha256": variant["parent_run_sha256"],
@@ -88,10 +94,52 @@ def score_fallback(run: Path, output: Path) -> dict:
     return result
 
 
-def redecode(run: Path, output: Path, ngram_size: int) -> dict:
+def train_mixture(rows, tokenizer):
+    """Минимум суммарной CE роутера среди постоянных смесей при весах из train_epoch."""
+    ids = tokenizer([row["text"] for row in rows], add_special_tokens=True, truncation=False).input_ids
+    # WhisperCollator исключает стартовый токен, но сохраняет EOS.
+    lengths = torch.tensor([len(seq) - 1 for seq in ids], dtype=torch.float64)
+    if not len(rows) or len(lengths) != len(rows) or (lengths <= 0).any():
+        raise ValueError("Неверные длины целей Whisper в train")
+    totals = (language_targets(rows).double() * lengths[:, None]).sum(0)
+    return totals / totals.sum()
+
+
+def retry_batches(asr, val, batch_size, original, text, ngram_size):
+    """Состав и порядок каждого батча влияют на округление при генерации в BF16."""
+    if not original.utt_id.is_unique or original.utt_id.tolist() != val.table["utt_id"].to_pylist():
+        raise ValueError("Порядок или состав реплик val изменился")
+    mask = repeat_mask(original, text)
+    starts = sorted({i // batch_size * batch_size for i, retry in enumerate(mask) if retry})
+    indices = [i for start in starts for i in range(start, min(start + batch_size, len(val)))]
+    merged = original.copy()
+    if indices:
+        decode = asr.decode
+        try:
+            asr.decode = {**decode, "no_repeat_ngram_size": ngram_size}
+            alternate = predict(asr, Subset(val, indices), batch_size, split="retry")
+        finally:
+            asr.decode = decode
+        if alternate.utt_id.tolist() != original.utt_id.iloc[indices].tolist():
+            raise ValueError("Неверные ID при повторном декодировании")
+        merged.loc[mask, "decoded"] = original.loc[mask, "utt_id"].map(alternate.set_index("utt_id").decoded)
+    return merged, {"n_replaced": int(mask.sum()), "n_decoded": len(indices), "n_batches": len(starts)}
+
+
+def save_evaluation(output, report, predictions, text):
+    if reference_hash(predictions) != report["val_reference_sha256"]:
+        raise ValueError("Состав или эталоны val изменились")
+    result = {**report, "val": score_predictions(predictions, text)}
+    output.mkdir(parents=True, exist_ok=False)
+    save_predictions(predictions, text, output / "val.jsonl")
+    write_json(output / "run.json", result)
+    return result
+
+
+def load_checkpoint(run, output, mode):
     parent = read_json(run / "run.json")
-    if parent["mode"] != "sft" or parent["val_limit"] is not None or ngram_size < 1:
-        raise ValueError("Нужны завершённый SFT на полном val и положительное значение n")
+    if parent["mode"] != "sft" or parent["val_limit"] is not None:
+        raise ValueError("Нужен завершённый SFT на полном val")
     cfg = TrainingConfig(**parent["config"])
     cfg.paths.output_dir = output.as_posix()
     cfg.evaluate_benchmark = False
@@ -103,6 +151,8 @@ def redecode(run: Path, output: Path, ngram_size: int) -> dict:
     asr = build_model(cfg, run / "best")
     if not isinstance(asr, WhisperASR) or asr.decode != parent["decode"]:
         raise ValueError("Ожидается Whisper с исходными настройками декодирования")
+    if mode == "fixed" and not asr.blend:
+        raise ValueError("Фиксированная смесь применима только к Blended LoRA")
 
     # Сначала проверяем загрузку весов с исходным декодированием на первом батче.
     batch_size = cfg.trainer.eval_batch_size
@@ -110,41 +160,89 @@ def redecode(run: Path, output: Path, ngram_size: int) -> dict:
     check = predict(asr, sample, batch_size, split="control")
     epoch = parent["best_epoch"]
     with (run / f"val-{epoch}.jsonl").open(encoding="utf-8") as file:
-        expected = [json.loads(file.readline()) for _ in range(len(check))]
-    if check.utt_id.tolist() != [r["utt_id"] for r in expected] or check.decoded.tolist() != [
-        r["decoded"] for r in expected
-    ]:
+        original = pd.DataFrame.from_records([json.loads(line) for line in file])
+    expected = original.iloc[:len(sample)]
+    if check.utt_id.tolist() != expected.utt_id.tolist() or check.decoded.tolist() != expected.decoded.tolist():
         raise ValueError("Контрольный батч не воспроизводит исходные предсказания")
+    if mode == "selective" and (
+        reference_hash(original) != parent["val_reference_sha256"]
+        or score_predictions(original, text) != parent["epochs"][epoch - 1]["val"]
+    ):
+        raise ValueError("Предсказания val не соответствуют лучшей эпохе")
 
-    asr.decode = {**asr.decode, "no_repeat_ngram_size": ngram_size}
-    output.mkdir(parents=True, exist_ok=False)
-    weights = []
-
-    def observe(_module, _args, logits):
-        weights.append(logits.detach().softmax(-1))
-
-    hook = asr.model.language_router.register_forward_hook(observe) if asr.blend else nullcontext()
-    with hook:
-        predictions = predict(asr, val, batch_size)
-    if reference_hash(predictions) != parent["val_reference_sha256"]:
-        raise ValueError("Состав или эталоны val изменились")
-    if asr.blend:
-        write_json(output / "router.json", {
-            "parent_run_sha256": sha256_of_file(run / "run.json"),
-            "val_reference_sha256": parent["val_reference_sha256"],
-            **router_summary(predictions, torch.cat(weights)),
-        })
-    save_predictions(predictions, text, output / "val.jsonl")
     report = run_metadata(cfg, text, asr, val.info, mode="redecode")
     report.update(
         parent_run_sha256=sha256_of_file(run / "run.json"),
         best_epoch=epoch,
         control_size=len(check),
         val_reference_sha256=parent["val_reference_sha256"],
-        val=score_predictions(predictions, text),
     )
-    write_json(output / "run.json", report)
-    return report
+    if mode == "fixed":
+        train = SpeechDataset(Path(cfg.paths.data_dir), "train", text)
+        if train.info != parent["train_data"] or parent["train_selection"]["n"] != len(train):
+            raise ValueError("Для смеси нужен тот же полный train, что при обучении")
+        rows = train.table.select(["utt_id", "text", "langs"]).to_pylist()
+        mixture = train_mixture(rows, asr.processor.tokenizer)
+        report["routing"] = {
+            "mode": "fixed_train_token_weighted",
+            "train_sha256": train.info["sha256"],
+            "weights": dict(zip(LANGUAGES, mixture.tolist(), strict=True)),
+        }
+    return asr, val, batch_size, text, original, report
+
+
+def redecode(run: Path, output: Path, ngram_size: int, *, mode="full") -> dict:
+    if mode not in ("full", "selective", "fixed") or ngram_size < 1:
+        raise ValueError("Нужны режим full, selective или fixed и положительное значение n")
+    retry_output = output.with_name(output.name + "_retry") if mode == "fixed" else output
+    if mode == "fixed" and retry_output.exists():
+        raise FileExistsError(retry_output)
+    asr, val, batch_size, text, original, report = load_checkpoint(run, output, mode)
+    fixed_logits = None
+    if mode == "fixed":
+        values = [report["routing"]["weights"][lang] for lang in LANGUAGES]
+        fixed_logits = torch.tensor(values, device=asr.model.device).log()
+    elif mode == "full":
+        asr.decode = {**asr.decode, "no_repeat_ngram_size": ngram_size}
+        report["decode"] = asr.decode
+
+    weights = []
+
+    def observe(_module, _args, logits):
+        if weights is not None:
+            weights.append(logits.detach().softmax(-1))
+        if fixed_logits is not None:
+            return fixed_logits.to(logits).expand_as(logits)
+
+    hook = nullcontext()
+    if asr.blend and mode != "selective":
+        hook = asr.model.language_router.register_forward_hook(observe)
+    with hook:
+        if mode != "selective":
+            original = predict(asr, val, batch_size)
+            primary = save_evaluation(output, report, original, text)
+            if asr.blend:
+                # Сохраняем исходные веса до подстановки константы.
+                write_json(output / "router.json", {
+                    "parent_run_sha256": report["parent_run_sha256"],
+                    "val_reference_sha256": report["val_reference_sha256"],
+                    **router_summary(original, torch.cat(weights)),
+                })
+                weights = None
+            if mode == "full":
+                return primary
+            report["parent_run_sha256"] = sha256_of_file(output / "run.json")
+            config = report["config"]
+            report["config"] = {
+                **config, "paths": {**config["paths"], "output_dir": retry_output.as_posix()}
+            }
+        merged, counts = retry_batches(asr, val, batch_size, original, text, ngram_size)
+    report["decode"] = {
+        **asr.decode, "retry": {"repeat_threshold": REPEAT_THRESHOLD, "no_repeat_ngram_size": ngram_size}
+    }
+    report["retry_counts"] = counts
+    retry = save_evaluation(retry_output, report, merged, text)
+    return primary if mode == "fixed" else retry
 
 
 def main():
@@ -152,10 +250,18 @@ def main():
     parser.add_argument("run", type=Path, help="Каталог SFT с best/ и run.json")
     parser.add_argument("--output", type=Path, required=True, help="Новый каталог результатов")
     parser.add_argument("--no-repeat-ngram-size", type=int, required=True, help="Длина n-граммы в токенах")
+    parser.add_argument(
+        "--mode", choices=("full", "selective", "fixed"), default="full",
+        help="full для всех, selective только при повторах, fixed для контроля смеси и записи <output>_retry",
+    )
     args = parser.parse_args()
-    result = redecode(args.run, args.output, args.no_repeat_ngram_size)
+    result = redecode(args.run, args.output, args.no_repeat_ngram_size, mode=args.mode)
     print(json.dumps(result["val"]["overall"], indent=2))
-    print("При длинных повторах", score_fallback(args.run, args.output)["overall"])
+    if args.mode == "full":
+        print("При длинных повторах", score_fallback(args.run, args.output)["overall"])
+    elif args.mode == "fixed":
+        retry = read_json(args.output.with_name(args.output.name + "_retry") / "run.json")
+        print("При длинных повторах", retry["val"]["overall"])
 
 
 if __name__ == "__main__":

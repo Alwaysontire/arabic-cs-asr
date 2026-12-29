@@ -67,6 +67,19 @@ def test_v4_is_separate_and_starts_from_original(plan):
         new.cache.check("val", {"sha256": new.cache.train_sha256})
 
 
+def test_v4_replication_changes_only_training_seed_and_output():
+    first = Plan.model_validate(OmegaConf.to_container(OmegaConf.load("experiments/whisper-v4.yml")))
+    repeat = Plan.model_validate(OmegaConf.to_container(OmegaConf.load("experiments/whisper-v4-seed43.yml")))
+    assert first.cache == repeat.cache
+    assert (first.seed, repeat.seed) == (42, 43)
+    for a, b in zip(first.select(["E09", "E10"]), repeat.select(["E11", "E12"]), strict=True):
+        assert a.mode == b.mode and a.output != b.output
+        expected = parameters(first, a)
+        expected["training"]["trainer"]["seed"] = repeat.seed
+        expected["paths"]["output_dir"] = b.output.as_posix()
+        assert parameters(repeat, b) == expected
+
+
 def test_training_batch_preserves_effective_batch_and_does_not_change_zero_shot(plan):
     baseline = plan.model_copy(update={"training_batch": None})
     for exp in plan.experiments:
