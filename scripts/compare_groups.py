@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -10,13 +11,32 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.common.hashing import sha256_of_file  # noqa: E402
+from src.common.hashing import sha256_of_file, stable_dict_hash  # noqa: E402
 from src.common.io import read_json, write_json  # noqa: E402
 from src.evaluation.error_analysis import REPEAT_THRESHOLD, analyze, compare  # noqa: E402
 
 METRICS = ("wer", "cer_foreign", "cs_recall")
 SAMPLES = 10_000
 SEED = 42
+
+
+def v4_groups(rows):
+    """В архиве v4 нет манифеста групп. Восстанавливаем запись или выступление из ID."""
+    patterns = {
+        "ArzEn": r"S\d+-(C\d+-R\d+)_\d+-\d+",
+        "TEDxTN": r"(.+)@\d+(?:\.\d+)?-\d+(?:\.\d+)?",
+        "ZAEBUC-Spoken": r"speaker[IS]\d+-(ZAEBUC-R\d+)_\d+-\d+",
+        "TunSwitchCS": r"(\d+)_\d+_\d+",
+        "TunSwitchTO": r"(.+)\.wav",
+    }
+    groups = {}
+    for uid, row in rows.items():
+        source = row["source"]
+        if source not in patterns or not (match := re.fullmatch(patterns[source], uid)):
+            raise ValueError(f"Неизвестный формат ID v4 в корпусе {source}")
+        group = match[1].replace(":", "_") if source == "TunSwitchTO" else match[1]
+        groups[uid] = {"group": f"{source}/{group}"}
+    return groups
 
 
 def indexed(path, key):
@@ -125,7 +145,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=Path)
     parser.add_argument("second", type=Path)
-    parser.add_argument("--groups", type=Path, default=Path("data/unlabeled/holdouts/val.jsonl"))
+    grouping = parser.add_mutually_exclusive_group()
+    grouping.add_argument("--groups", type=Path, default=Path("data/unlabeled/holdouts/val.jsonl"))
+    grouping.add_argument("--v4-groups", action="store_true", help="Получить группы из ID реплик val v4")
     parser.add_argument(
         "--retry", type=Path, nargs=2,
         help="Каталоги redecode для выборочной замены гипотез с повторами в первом и втором запуске",
@@ -136,11 +158,19 @@ def main():
     a, left = load_run(opt.first, retry_a)
     b, right = load_run(opt.second, retry_b)
     compare(a, b)
+    if opt.v4_groups:
+        if read_json(opt.first / "run.json")["val_data"].get("snapshot") != "v4":
+            parser.error("--v4-groups применим только к val v4")
+        groups = v4_groups(left)
+        provenance = {"group_source": "v4_utt_id", "group_mapping_sha256": stable_dict_hash(groups)}
+    else:
+        groups = indexed(opt.groups, "id")
+        provenance = {"group_manifest_sha256": sha256_of_file(opt.groups)}
     result = {
         "runs": [opt.first.name, opt.second.name],
         "val_reference_sha256": a["reference_sha256"],
-        "group_manifest_sha256": sha256_of_file(opt.groups),
-        **paired(left, right, indexed(opt.groups, "id")),
+        **provenance,
+        **paired(left, right, groups),
     }
     if opt.retry:
         result["retry"] = {"repeat_threshold": REPEAT_THRESHOLD, "no_repeat_ngram_size": 4}

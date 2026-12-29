@@ -1,6 +1,10 @@
 model: openai/whisper-large-v3
 revision: 06f233fe06e710322aca913c1bc4249a0d71fce1
 seed: 42
+training_batch:
+  batch_size: 4
+  gradient_accumulation_steps: 4
+  gradient_checkpointing: false
 cache:
   data_dir: data/processed/baseline-v4
   train_sha256: b68223f6f8849913440db363eb516d5b117dd774ff2eef8bff13b552065ac0d1

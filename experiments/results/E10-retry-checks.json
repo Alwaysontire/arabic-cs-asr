@@ -1,0 +1,67 @@
+{
+  "name": "blended_original_v4_01",
+  "val_reference_sha256": "2c8d47c013e4d8ff6810b88f2f46fa184ae4901264a8bb01f64330e2fc85d003",
+  "parent_run_sha256": "6fb11c30636a629012d0a66e551c0aa08de133746c881c291be7accde4b9222b",
+  "repeat_threshold": 10,
+  "n_selected": 4,
+  "retry_decode": {
+    "language": "ar",
+    "task": "transcribe",
+    "return_timestamps": false,
+    "do_sample": false,
+    "num_beams": 1,
+    "no_repeat_ngram_size": 4
+  },
+  "original_batches": {
+    "batch_size": 4,
+    "n_decoded": 16,
+    "n_decoded_matches": 16,
+    "n_selected_matches": 4,
+    "word_errors": 15878,
+    "scores": {
+      "wer": 0.27804920760003504,
+      "cer": 0.11697084207102271,
+      "cer_matrix": 0.1212903342252625,
+      "cer_foreign": 0.12123188521069628,
+      "len_ratio": 0.9926976622012083,
+      "cs_recall": 0.8363084284136916,
+      "cs_precision": 0.8544702453699351,
+      "pier": 0.16369157158630843,
+      "script_confusion": 0.06220095693779904,
+      "switch_f1": 0.8995889606576629,
+      "markup_f1": null,
+      "n_utts": 3916,
+      "n_ref_words": 57105,
+      "n_foreign_ref": 10868,
+      "n_foreign_spans": 4616,
+      "n_foreign_chars": 62863,
+      "foreign_char_errors": 7621
+    }
+  },
+  "single_clips": {
+    "batch_size": 1,
+    "n_decoded": 4,
+    "n_decoded_matches": 4,
+    "n_selected_matches": 4,
+    "word_errors": 15878,
+    "scores": {
+      "wer": 0.27804920760003504,
+      "cer": 0.11697084207102271,
+      "cer_matrix": 0.1212903342252625,
+      "cer_foreign": 0.12123188521069628,
+      "len_ratio": 0.9926976622012083,
+      "cs_recall": 0.8363084284136916,
+      "cs_precision": 0.8544702453699351,
+      "pier": 0.16369157158630843,
+      "script_confusion": 0.06220095693779904,
+      "switch_f1": 0.8995889606576629,
+      "markup_f1": null,
+      "n_utts": 3916,
+      "n_ref_words": 57105,
+      "n_foreign_ref": 10868,
+      "n_foreign_spans": 4616,
+      "n_foreign_chars": 62863,
+      "foreign_char_errors": 7621
+    }
+  }
+}

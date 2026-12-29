@@ -3,7 +3,7 @@ import json
 import pandas as pd
 import pytest
 
-from scripts.compare_groups import indexed, load_run, paired
+from scripts.compare_groups import indexed, load_run, paired, v4_groups
 from src.common.hashing import sha256_of_file
 from src.common.io import read_json, write_json
 from src.config.schemas import TextConfig
@@ -106,6 +106,24 @@ def test_group_manifest_rejects_duplicate_ids(tmp_path):
     path.write_text('{"id":"a","group":"x"}\n' * 2, encoding="utf-8")
     with pytest.raises(ValueError, match="Повтор id"):
         indexed(path, "id")
+
+
+def test_v4_groups_follow_recording_ids():
+    rows = {
+        "S01-C03-R01_000100-000200": {"source": "ArzEn"},
+        "talk@1.2-3.4": {"source": "TEDxTN"},
+        "talk@3.4-5.0": {"source": "TEDxTN"},
+        "speakerS01-ZAEBUC-R02_005-007": {"source": "ZAEBUC-Spoken"},
+        "speakerI01-ZAEBUC-R02_008-010": {"source": "ZAEBUC-Spoken"},
+        "23_44_9": {"source": "TunSwitchCS"},
+        "100_02:18_xyz.wav": {"source": "TunSwitchTO"},
+    }
+    assert [r["group"] for r in v4_groups(rows).values()] == [
+        "ArzEn/C03-R01", "TEDxTN/talk", "TEDxTN/talk", "ZAEBUC-Spoken/ZAEBUC-R02",
+        "ZAEBUC-Spoken/ZAEBUC-R02", "TunSwitchCS/23", "TunSwitchTO/100_02_18_xyz",
+    ]
+    with pytest.raises(ValueError, match="формат ID"):
+        v4_groups({"unknown": {"source": "TEDxTN"}})
 
 
 def test_best_epoch_and_benchmark(saved):
