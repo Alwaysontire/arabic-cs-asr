@@ -1,0 +1,78 @@
+{
+  "parent_run_sha256": "93f19769b0d402ca5dff7e485005e513d4e5382fe264faab8f3becd90cdee0af",
+  "val_reference_sha256": "43a2446c5510642a954c36f88457c2591dbf14820fb2fa772504f295cf6d9cf3",
+  "overall": {
+    "n_utts": 2228,
+    "mean_reference_share": {
+      "ar": 0.8162547923678581,
+      "en": 0.120613096840097,
+      "fr": 0.06313211079204482
+    },
+    "mean_router_weight": {
+      "ar": 0.8391183993279185,
+      "en": 0.07245245472949392,
+      "fr": 0.08842914681747903
+    },
+    "largest_weight_count": {
+      "ar": 2228,
+      "en": 0,
+      "fr": 0
+    }
+  },
+  "by_reference_majority": {
+    "ar": {
+      "n_utts": 1985,
+      "mean_reference_share": {
+        "ar": 0.88216665050094,
+        "en": 0.0817519069020303,
+        "fr": 0.03608144259702968
+      },
+      "mean_router_weight": {
+        "ar": 0.8406103453347905,
+        "en": 0.07130954019697172,
+        "fr": 0.08808011523722402
+      },
+      "largest_weight_count": {
+        "ar": 1985,
+        "en": 0,
+        "fr": 0
+      }
+    },
+    "en": {
+      "n_utts": 105,
+      "mean_reference_share": {
+        "ar": 0.2028310766026887,
+        "en": 0.7960385722669602,
+        "fr": 0.0011303511303511304
+      },
+      "mean_router_weight": {
+        "ar": 0.8110641854149955,
+        "en": 0.1171222546625705,
+        "fr": 0.07181355814848628
+      },
+      "largest_weight_count": {
+        "ar": 105,
+        "en": 0,
+        "fr": 0
+      }
+    },
+    "fr": {
+      "n_utts": 76,
+      "mean_reference_share": {
+        "ar": 0.21347560268015098,
+        "en": 0.0082595851655547,
+        "fr": 0.7782648121542943
+      },
+      "mean_router_weight": {
+        "ar": 0.8444740395796927,
+        "en": 0.03704024260667594,
+        "fr": 0.11848572298492256
+      },
+      "largest_weight_count": {
+        "ar": 76,
+        "en": 0,
+        "fr": 0
+      }
+    }
+  }
+}

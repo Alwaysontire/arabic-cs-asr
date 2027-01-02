@@ -1,0 +1,40 @@
+{
+  "runs": [
+    "lora_original_v4_02_retry",
+    "blended_original_v4_02_retry"
+  ],
+  "val_reference_sha256": "2c8d47c013e4d8ff6810b88f2f46fa184ae4901264a8bb01f64330e2fc85d003",
+  "group_source": "v4_utt_id",
+  "group_mapping_sha256": "16cd0b03e50f209b22e885aa504ee02ef000a4cd696deedb2a82fbdae8963e44",
+  "samples": 10000,
+  "seed": 42,
+  "groups": {
+    "ArzEn": 11,
+    "TEDxTN": 12,
+    "TunSwitchCS": 3,
+    "TunSwitchTO": 67,
+    "ZAEBUC-Spoken": 9
+  },
+  "utterance_word_error_counts": {
+    "equal": 2428,
+    "better": 876,
+    "worse": 612
+  },
+  "delta_percentage_points": {
+    "wer": {
+      "delta": -0.8563173102180188,
+      "p025": -1.1328197664842945,
+      "p975": -0.573730821123097
+    },
+    "cer_foreign": {
+      "delta": -0.7126608656920594,
+      "p025": -1.7683090574617908,
+      "p975": 0.15722926498212658
+    },
+    "cs_recall": {
+      "delta": 0.44166359955833956,
+      "p025": -0.03215908228013459,
+      "p975": 0.8454741403881475
+    }
+  }
+}

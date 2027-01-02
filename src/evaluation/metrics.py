@@ -1,6 +1,7 @@
 """Метрики ASR с code-switching
 
 Общие: WER, CER. По вставкам (слова эталона на en/fr):
+  cer_foreign      — посимвольная ошибка на иноязычных отрезках эталона;
   cs_recall        — доля вставок, распознанных дословно;
   cs_precision     — доля латинских слов гипотезы, совпавших с эталоном;
   pier             — ошибки (S+D) только на вставках / число вставок (point-of-interest error rate);
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, fields
+from itertools import groupby
 
 from src.config.schemas import LangIdConfig, MarkupConfig
 from src.text.langid import FOREIGN, script_of, switch_points, tag_words
@@ -82,6 +84,30 @@ def _match_points(ref_pts: list[int], hyp_pts: list[int], tol: int = SWITCH_TOLE
     return hits
 
 
+def foreign_spans(
+    ref_w: Sequence[str],
+    hyp_w: Sequence[str],
+    ref_langs: Sequence[str],
+    ops: list[tuple[str, int | None, int | None]],
+) -> Iterable[tuple[str, str]]:
+    """Пары для CER по непрерывным отрезкам en/fr между арабскими словами эталона.
+
+    Берём гипотезу в любой графике. Как и в matrix_words, относим соседние
+    операции I к вставке, включая разбиения одного слова на несколько слов.
+    Группа из одних I между арабскими словами сюда не входит.
+    """
+    def candidate(op):
+        ri = op[1]
+        return ri is None or ref_langs[ri] in FOREIGN
+
+    for keep, group in groupby(ops, candidate):
+        if keep:
+            span = list(group)
+            ref = [ref_w[ri] for _, ri, _ in span if ri is not None]
+            if ref:
+                yield " ".join(ref), " ".join(hyp_w[hi] for _, _, hi in span if hi is not None)
+
+
 def matrix_words(
     ref_w: Sequence[str],
     hyp_w: Sequence[str],
@@ -125,6 +151,9 @@ class Counts:
     n_ref_chars: int = 0
     char_errors: int = 0
     n_foreign_ref: int = 0
+    n_foreign_spans: int = 0
+    n_foreign_chars: int = 0
+    foreign_char_errors: int = 0
     foreign_hits: int = 0
     foreign_errors: int = 0
     script_confusions: int = 0
@@ -166,6 +195,11 @@ def score_pair(
     ref_matrix, hyp_matrix = matrix_words(ref_w, hyp_w, ref_langs, ops)
     c.n_matrix_chars = len(ref_matrix)
     c.matrix_char_errors = edit_distance(ref_matrix, hyp_matrix)
+
+    for ref_span, hyp_span in foreign_spans(ref_w, hyp_w, ref_langs, ops):
+        c.n_foreign_spans += 1
+        c.n_foreign_chars += len(ref_span)
+        c.foreign_char_errors += edit_distance(ref_span, hyp_span)
 
     # Для каждого слова эталона — сколько слов гипотезы прошло до него:
     # туда в гипотезе «переезжает» точка переключения перед этим словом
@@ -232,6 +266,7 @@ def rates(c: Counts, *, neutral: bool = False) -> dict[str, float | None]:
         "wer": _ratio(c.word_errors, c.n_ref_words, zero),
         "cer": _ratio(c.char_errors, c.n_ref_chars, zero),
         "cer_matrix": _ratio(c.matrix_char_errors, c.n_matrix_chars, zero),
+        "cer_foreign": _ratio(c.foreign_char_errors, c.n_foreign_chars, zero),
         "len_ratio": _ratio(c.n_hyp_words, c.n_ref_words, good),
         "cs_recall": _ratio(c.foreign_hits, c.n_foreign_ref, good),
         "cs_precision": _ratio(c.foreign_hyp_hits, c.n_foreign_hyp, precision_empty),
@@ -245,7 +280,15 @@ def rates(c: Counts, *, neutral: bool = False) -> dict[str, float | None]:
 def corpus_metrics(counts: Iterable[Counts]) -> dict:
     """Агрегат по корпусу: метрики считаются по суммам счётчиков (micro-average)"""
     total = sum(counts, Counts())
-    return {**rates(total), "n_utts": total.n_utts, "n_ref_words": total.n_ref_words, "n_foreign_ref": total.n_foreign_ref}
+    return {
+        **rates(total),
+        "n_utts": total.n_utts,
+        "n_ref_words": total.n_ref_words,
+        "n_foreign_ref": total.n_foreign_ref,
+        "n_foreign_spans": total.n_foreign_spans,
+        "n_foreign_chars": total.n_foreign_chars,
+        "foreign_char_errors": total.foreign_char_errors,
+    }
 
 
 def counts_to_dict(c: Counts) -> dict[str, int]:

@@ -1,0 +1,57 @@
+{
+  "mode": "pretrain_encoder",
+  "model": "openai/whisper-large-v3",
+  "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+  "config": {
+    "manifest": "data/unlabeled/manifest.jsonl",
+    "device": "cuda",
+    "trainable_layers": 4,
+    "mask_ratio": 0.15,
+    "mask_span_ms": 100,
+    "encoder_lr": 1e-06,
+    "head_lr": 0.0001,
+    "epochs": 3,
+    "batch_size": 4,
+    "gradient_accumulation_steps": 4,
+    "gradient_checkpointing": true,
+    "max_grad_norm": 1.0,
+    "seed": 42
+  },
+  "manifest_sha256": "bd45bb2b1e3d47c6f1db2eba6f6cff74c07fce9fff40d89ff64d2446de4e43cb",
+  "holdout_manifests": "data\\unlabeled\\holdouts",
+  "data": {
+    "train": {
+      "recordings": 124737,
+      "n": 124737,
+      "hours": 183.8216753993074
+    },
+    "val": {
+      "recordings": 455,
+      "n": 455,
+      "hours": 2.83489486111111
+    }
+  },
+  "mask_span_frames": 10,
+  "optimizer_steps": 23391,
+  "torch": "2.8.0+cu128",
+  "transformers": "5.15.1",
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_l1": 0.2028085839153289,
+      "val_l1": 0.21378357010528487
+    },
+    {
+      "epoch": 2,
+      "train_l1": 0.18301139472623926,
+      "val_l1": 0.2037991085341743
+    },
+    {
+      "epoch": 3,
+      "train_l1": 0.1767902441679606,
+      "val_l1": 0.19895870401525528
+    }
+  ],
+  "best_epoch": 3,
+  "best_val_l1": 0.19895870401525528
+}

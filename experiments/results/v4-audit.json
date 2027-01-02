@@ -1,0 +1,187 @@
+{
+  "current": {
+    "train": {
+      "n": 22014,
+      "hours": 33.957866785638885,
+      "sha256": "b68223f6f8849913440db363eb516d5b117dd774ff2eef8bff13b552065ac0d1",
+      "snapshot": "v4",
+      "manifest_sha256": "9af77c46e66bf8cbc15e85276316ee34673dcfc503d8cd4f520f46e64d41c200",
+      "excluded": 9,
+      "excluded_hours": 0.04701833333333828,
+      "by_source": {
+        "ArzEn": 2249,
+        "CAFE-small": 33,
+        "Mixat": 2724,
+        "TEDxTN": 14562,
+        "TunSwitchCS": 319,
+        "TunSwitchTO": 2127
+      }
+    },
+    "val": {
+      "n": 3916,
+      "hours": 6.737294837972222,
+      "sha256": "892ec2749c40cbc9ec92e318405f599392bb99c7684a23be7269c576dc2649f9",
+      "snapshot": "v4",
+      "manifest_sha256": "d5d30ddc9708957eb91dc884124a52063664d0c543824d522e84610548236870",
+      "excluded": 0,
+      "excluded_hours": 0.0,
+      "by_source": {
+        "ArzEn": 1230,
+        "TEDxTN": 1867,
+        "TunSwitchCS": 14,
+        "TunSwitchTO": 67,
+        "ZAEBUC-Spoken": 738
+      }
+    },
+    "benchmark": {
+      "n": 8903,
+      "hours": 17.547099599805556,
+      "sha256": "d901c8e6f556e54a9e2c69861203961d321823d9baf20fb9d2042c544fff07b5",
+      "snapshot": "v4",
+      "manifest_sha256": "128ee4016cb5688a05ddca2d52e565556360a48dfccaa309d1071905d6119c57",
+      "excluded": 0,
+      "excluded_hours": 0.0,
+      "by_source": {
+        "ArzEn": 1468,
+        "Mixat": 1584,
+        "Perle": 600,
+        "SCC": 3269,
+        "TEDxTN": 841,
+        "TunSwitchCS": 300,
+        "TunSwitchTO": 344,
+        "ZAEBUC-Spoken": 497
+      }
+    }
+  },
+  "previous": {
+    "train": {
+      "n": 19988,
+      "hours": 28.964678278694443,
+      "sha256": "e649b5f080d627ed0fa5727229ebacd1378080d6a044689523c1b52c59606cc6",
+      "excluded": 9,
+      "excluded_hours": 0.04701833333333424,
+      "by_source": {
+        "ArzEn": 2118,
+        "TEDxTN": 15698,
+        "TunSwitchCS": 45,
+        "TunSwitchTO": 2127
+      }
+    },
+    "val": {
+      "n": 2228,
+      "hours": 4.15951074075,
+      "sha256": "553e54a89a3a8508b2f2160d7d5766577f52481a30d5abb312a298c31e115730",
+      "excluded": 0,
+      "excluded_hours": 0.0,
+      "by_source": {
+        "ArzEn": 1402,
+        "TEDxTN": 731,
+        "TunSwitchCS": 28,
+        "TunSwitchTO": 67
+      }
+    },
+    "benchmark": {
+      "n": 6841,
+      "hours": 10.661371301194444,
+      "sha256": "6909b791089c19574d8bacda56784a7e1c5dd1907d5cb3669975971c63d91a25",
+      "excluded": 0,
+      "excluded_hours": 0.0,
+      "snapshot": "v1",
+      "manifest_sha256": "cf18048d0a9eaf753fdb4f90901116d37c1f91bb56febc54c395a4ab592587a9",
+      "by_source": {
+        "ArzEn": 1468,
+        "Perle": 600,
+        "SCC": 3288,
+        "TEDxTN": 841,
+        "TunSwitchCS": 300,
+        "TunSwitchTO": 344
+      }
+    }
+  },
+  "shared_pcm": {
+    "train": {
+      "train": {
+        "n": 18852,
+        "by_source": {
+          "ArzEn": 2118,
+          "TEDxTN": 14562,
+          "TunSwitchCS": 45,
+          "TunSwitchTO": 2127
+        },
+        "changed_text_or_langs": 0
+      },
+      "val": {
+        "n": 0,
+        "by_source": {},
+        "changed_text_or_langs": 0
+      },
+      "benchmark": {
+        "n": 0,
+        "by_source": {},
+        "changed_text_or_langs": 0
+      }
+    },
+    "val": {
+      "train": {
+        "n": 1136,
+        "by_source": {
+          "TEDxTN": 1136
+        },
+        "changed_text_or_langs": 0
+      },
+      "val": {
+        "n": 2042,
+        "by_source": {
+          "ArzEn": 1230,
+          "TEDxTN": 731,
+          "TunSwitchCS": 14,
+          "TunSwitchTO": 67
+        },
+        "changed_text_or_langs": 0
+      },
+      "benchmark": {
+        "n": 0,
+        "by_source": {},
+        "changed_text_or_langs": 0
+      }
+    },
+    "benchmark": {
+      "train": {
+        "n": 0,
+        "by_source": {},
+        "changed_text_or_langs": 0
+      },
+      "val": {
+        "n": 0,
+        "by_source": {},
+        "changed_text_or_langs": 0
+      },
+      "benchmark": {
+        "n": 3553,
+        "by_source": {
+          "ArzEn": 1468,
+          "Perle": 600,
+          "TEDxTN": 841,
+          "TunSwitchCS": 300,
+          "TunSwitchTO": 344
+        },
+        "changed_text_or_langs": 0
+      }
+    }
+  },
+  "pretrain_manifest_sha256": "bd45bb2b1e3d47c6f1db2eba6f6cff74c07fce9fff40d89ff64d2446de4e43cb",
+  "shared_pcm_with_pretrain": {
+    "train": {
+      "train": 0,
+      "val": 0
+    },
+    "val": {
+      "train": 0,
+      "val": 0
+    },
+    "benchmark": {
+      "train": 0,
+      "val": 0
+    }
+  }
+}

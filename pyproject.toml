@@ -54,8 +54,8 @@ conflicts = [[{ group = "a100" }, { group = "5090" }]]
 
 [tool.uv.sources]
 torch = [
-    { index = "pytorch-cu126", group = "a100", marker = "sys_platform == 'linux'" },
-    { index = "pytorch-cu128", group = "5090", marker = "sys_platform == 'linux'" },
+    { index = "pytorch-cu126", group = "a100", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-cu128", group = "5090", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
 [[tool.uv.index]]

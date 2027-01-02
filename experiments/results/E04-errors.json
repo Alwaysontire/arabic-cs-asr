@@ -1,0 +1,210 @@
+{
+  "split": "val",
+  "data_sha256": "553e54a89a3a8508b2f2160d7d5766577f52481a30d5abb312a298c31e115730",
+  "reference_sha256": "43a2446c5510642a954c36f88457c2591dbf14820fb2fa772504f295cf6d9cf3",
+  "run_sha256": "f825f765c1b6e4e4004dc8ab89fda9dc1d320b7d4e2056a1c5bc1492e22a3af0",
+  "predictions_sha256": "4641e64d67269d53ff9aa5ee65b7c400c5e06ec2455f45dfbcfca6bf20a376d5",
+  "metrics_sha256": "af9ceee038c8f3d485f1d7f0a1831bef61c99f2449fe86328f7ce78d4c59f496",
+  "text": {
+    "normalize": {
+      "remove_diacritics": true,
+      "remove_tatweel": true,
+      "normalize_alef": true,
+      "normalize_ya": false,
+      "normalize_ta_marbuta": false,
+      "arabic_digits": true,
+      "lowercase_latin": true,
+      "remove_punct": true
+    },
+    "langid": {
+      "latin_backend": "lingua",
+      "lingua_min_words": 2,
+      "default_latin": "en"
+    },
+    "markup": {
+      "style": "none",
+      "switch_token": "<|cs|>",
+      "open_tokens": {
+        "en": "<|cs_en|>",
+        "fr": "<|cs_fr|>"
+      },
+      "close_token": "<|cs_end|>"
+    }
+  },
+  "decode": {
+    "language": "ar",
+    "task": "transcribe",
+    "return_timestamps": false,
+    "do_sample": false,
+    "num_beams": 1
+  },
+  "scores": {
+    "overall": {
+      "wer": 0.2764018817931109,
+      "cer": 0.11924116270274122,
+      "cer_matrix": 0.1243110795953185,
+      "cer_foreign": 0.12527842668550007,
+      "len_ratio": 1.0022981668739523,
+      "cs_recall": 0.850832266325224,
+      "cs_precision": 0.8780971258671952,
+      "pier": 0.14916773367477593,
+      "script_confusion": 0.06113956466069142,
+      "switch_f1": 0.921875,
+      "markup_f1": null,
+      "n_utts": 2228,
+      "n_ref_words": 36986,
+      "n_foreign_ref": 6248,
+      "n_foreign_spans": 3249,
+      "n_foreign_chars": 36814,
+      "foreign_char_errors": 4612
+    },
+    "by_source": {
+      "ArzEn": {
+        "wer": 0.25728273183363004,
+        "cer": 0.1118909853249476,
+        "cer_matrix": 0.11596901149139956,
+        "cer_foreign": 0.11980737425819632,
+        "len_ratio": 1.002306198413983,
+        "cs_recall": 0.8828562997934494,
+        "cs_precision": 0.9055690072639225,
+        "pier": 0.1171437002065506,
+        "script_confusion": 0.057244024786072586,
+        "switch_f1": 0.9340087237934431,
+        "markup_f1": null,
+        "n_utts": 1402,
+        "n_ref_words": 24716,
+        "n_foreign_ref": 3389,
+        "n_foreign_spans": 2048,
+        "n_foreign_chars": 20558,
+        "foreign_char_errors": 2463
+      },
+      "TEDxTN": {
+        "wer": 0.29967108187394437,
+        "cer": 0.12809524632372,
+        "cer_matrix": 0.13819437688491099,
+        "cer_foreign": 0.12637573585871512,
+        "len_ratio": 0.9976886834385279,
+        "cs_recall": 0.8153678077203205,
+        "cs_precision": 0.8493930197268589,
+        "pier": 0.18463219227967953,
+        "script_confusion": 0.06409322651128915,
+        "switch_f1": 0.9044928705945655,
+        "markup_f1": null,
+        "n_utts": 731,
+        "n_ref_words": 11249,
+        "n_foreign_ref": 2746,
+        "n_foreign_spans": 1148,
+        "n_foreign_chars": 15628,
+        "foreign_char_errors": 1975
+      },
+      "TunSwitchCS": {
+        "wer": 0.5414937759336099,
+        "cer": 0.24624277456647398,
+        "cer_matrix": 0.23864229765013054,
+        "cer_foreign": 0.2770700636942675,
+        "len_ratio": 1.1182572614107884,
+        "cs_recall": 0.7522123893805309,
+        "cs_precision": 0.7522123893805309,
+        "pier": 0.24778761061946902,
+        "script_confusion": 0.10619469026548672,
+        "switch_f1": 0.8131868131868132,
+        "markup_f1": null,
+        "n_utts": 28,
+        "n_ref_words": 482,
+        "n_foreign_ref": 113,
+        "n_foreign_spans": 53,
+        "n_foreign_chars": 628,
+        "foreign_char_errors": 174
+      },
+      "TunSwitchTO": {
+        "wer": 0.43042671614100186,
+        "cer": 0.13193678794560823,
+        "cer_matrix": 0.1304667401690555,
+        "cer_foreign": null,
+        "len_ratio": 0.9944341372912802,
+        "cs_recall": null,
+        "cs_precision": 0.0,
+        "pier": null,
+        "script_confusion": null,
+        "switch_f1": 0.0,
+        "markup_f1": null,
+        "n_utts": 67,
+        "n_ref_words": 539,
+        "n_foreign_ref": 0,
+        "n_foreign_spans": 0,
+        "n_foreign_chars": 0,
+        "foreign_char_errors": 0
+      }
+    }
+  },
+  "repeat_threshold": 10,
+  "breakdown": {
+    "overall": {
+      "C": 28163,
+      "S": 7508,
+      "D": 1315,
+      "I": 1400,
+      "foreign_correct": 5316,
+      "foreign_deleted": 146,
+      "foreign_to_arabic": 382,
+      "foreign_to_latin": 402,
+      "foreign_to_other": 2,
+      "repeat_utts": 2,
+      "insertions_in_repeat_utts": 274
+    },
+    "by_source": {
+      "ArzEn": {
+        "C": 19278,
+        "S": 4574,
+        "D": 864,
+        "I": 921,
+        "foreign_correct": 2992,
+        "foreign_deleted": 67,
+        "foreign_to_arabic": 194,
+        "foreign_to_latin": 134,
+        "foreign_to_other": 2,
+        "repeat_utts": 1,
+        "insertions_in_repeat_utts": 136
+      },
+      "TEDxTN": {
+        "C": 8264,
+        "S": 2573,
+        "D": 412,
+        "I": 386,
+        "foreign_correct": 2239,
+        "foreign_deleted": 74,
+        "foreign_to_arabic": 176,
+        "foreign_to_latin": 257,
+        "foreign_to_other": 0,
+        "repeat_utts": 1,
+        "insertions_in_repeat_utts": 138
+      },
+      "TunSwitchCS": {
+        "C": 297,
+        "S": 166,
+        "D": 19,
+        "I": 76,
+        "foreign_correct": 85,
+        "foreign_deleted": 5,
+        "foreign_to_arabic": 12,
+        "foreign_to_latin": 11,
+        "foreign_to_other": 0,
+        "repeat_utts": 0,
+        "insertions_in_repeat_utts": 0
+      },
+      "TunSwitchTO": {
+        "C": 324,
+        "S": 195,
+        "D": 20,
+        "I": 17,
+        "foreign_correct": 0,
+        "foreign_deleted": 0,
+        "foreign_to_arabic": 0,
+        "foreign_to_latin": 0,
+        "foreign_to_other": 0,
+        "repeat_utts": 0,
+        "insertions_in_repeat_utts": 0
+      }
+    }
+  }
+}

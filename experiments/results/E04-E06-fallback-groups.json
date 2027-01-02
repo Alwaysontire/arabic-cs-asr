@@ -1,0 +1,42 @@
+{
+  "runs": [
+    "lora_original_02",
+    "blended_original_01"
+  ],
+  "val_reference_sha256": "43a2446c5510642a954c36f88457c2591dbf14820fb2fa772504f295cf6d9cf3",
+  "group_manifest_sha256": "916da448173e5f58b634f669bf1dd6528376dfc2b4699f315cfd7089bf4a45f5",
+  "samples": 10000,
+  "seed": 42,
+  "groups": {
+    "ArzEn": 13,
+    "TEDxTN": 5,
+    "TunSwitchCS": 12,
+    "TunSwitchTO": 67
+  },
+  "utterance_word_error_counts": {
+    "better": 496,
+    "equal": 1344,
+    "worse": 388
+  },
+  "delta_percentage_points": {
+    "wer": {
+      "delta": -0.4190774887795401,
+      "p025": -0.7899411146654272,
+      "p975": -0.04825425103850445
+    },
+    "cer_foreign": {
+      "delta": -0.8773836040636709,
+      "p025": -2.637715526457076,
+      "p975": 0.4538973755245383
+    },
+    "cs_recall": {
+      "delta": 0.09603072983355165,
+      "p025": -0.8616133156766594,
+      "p975": 0.8196806753323698
+    }
+  },
+  "retry": {
+    "repeat_threshold": 10,
+    "no_repeat_ngram_size": 4
+  }
+}

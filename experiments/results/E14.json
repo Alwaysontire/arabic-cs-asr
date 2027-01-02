@@ -1,0 +1,224 @@
+{
+  "mode": "redecode",
+  "config": {
+    "model": {
+      "model_name_or_path": "openai/whisper-large-v3",
+      "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+      "lora": {
+        "enabled": true,
+        "mode": "blended",
+        "r": 16,
+        "alpha": 32,
+        "dropout": 0.05,
+        "target_modules": [
+          "q_proj",
+          "v_proj"
+        ]
+      }
+    },
+    "paths": {
+      "data_dir": "data/processed/baseline-v4",
+      "output_dir": "runs/train/blended_original_v4_02_fixed"
+    },
+    "device": "cuda",
+    "evaluate_benchmark": false,
+    "optimizer": {
+      "name": "adamw",
+      "learning_rate": 0.0001,
+      "weight_decay": 0.01
+    },
+    "scheduler": {
+      "name": "linear",
+      "warmup_ratio": 0.05
+    },
+    "trainer": {
+      "epochs": 3,
+      "batch_size": 4,
+      "eval_batch_size": 4,
+      "gradient_accumulation_steps": 4,
+      "gradient_checkpointing": false,
+      "max_grad_norm": 1.0,
+      "router_loss_weight": 1.0,
+      "seed": 43
+    }
+  },
+  "text": {
+    "normalize": {
+      "remove_diacritics": true,
+      "remove_tatweel": true,
+      "normalize_alef": true,
+      "normalize_ya": false,
+      "normalize_ta_marbuta": false,
+      "arabic_digits": true,
+      "lowercase_latin": true,
+      "remove_punct": true
+    },
+    "langid": {
+      "latin_backend": "lingua",
+      "lingua_min_words": 2,
+      "default_latin": "en"
+    },
+    "markup": {
+      "style": "none",
+      "switch_token": "<|cs|>",
+      "open_tokens": {
+        "en": "<|cs_en|>",
+        "fr": "<|cs_fr|>"
+      },
+      "close_token": "<|cs_end|>"
+    }
+  },
+  "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+  "architecture": "WhisperForConditionalGeneration",
+  "decode": {
+    "language": "ar",
+    "task": "transcribe",
+    "return_timestamps": false,
+    "do_sample": false,
+    "num_beams": 1
+  },
+  "val_data": {
+    "n": 3916,
+    "hours": 6.737294837972222,
+    "sha256": "892ec2749c40cbc9ec92e318405f599392bb99c7684a23be7269c576dc2649f9",
+    "snapshot": "v4",
+    "manifest_sha256": "d5d30ddc9708957eb91dc884124a52063664d0c543824d522e84610548236870",
+    "excluded": 0,
+    "excluded_hours": 0.0
+  },
+  "val_limit": null,
+  "torch": "2.8.0+cu128",
+  "transformers": "5.15.1",
+  "metrics_sha256": "af9ceee038c8f3d485f1d7f0a1831bef61c99f2449fe86328f7ce78d4c59f496",
+  "parent_run_sha256": "19da0824bb29e9ca8321224f761e407ff815ae528e8189e5676a43183b0a27e6",
+  "best_epoch": 3,
+  "control_size": 4,
+  "val_reference_sha256": "2c8d47c013e4d8ff6810b88f2f46fa184ae4901264a8bb01f64330e2fc85d003",
+  "routing": {
+    "mode": "fixed_train_token_weighted",
+    "train_sha256": "b68223f6f8849913440db363eb516d5b117dd774ff2eef8bff13b552065ac0d1",
+    "weights": {
+      "ar": 0.862882623194132,
+      "en": 0.04730142016442564,
+      "fr": 0.08981595664144239
+    }
+  },
+  "val": {
+    "overall": {
+      "wer": 0.2876280535855004,
+      "cer": 0.12127912851497345,
+      "cer_matrix": 0.12707508900490486,
+      "cer_foreign": 0.11991155369613286,
+      "len_ratio": 1.002871902635496,
+      "cs_recall": 0.8355723224144277,
+      "cs_precision": 0.852916314454776,
+      "pier": 0.16442767758557233,
+      "script_confusion": 0.06054471843945528,
+      "switch_f1": 0.8982121884379486,
+      "markup_f1": null,
+      "n_utts": 3916,
+      "n_ref_words": 57105,
+      "n_foreign_ref": 10868,
+      "n_foreign_spans": 4616,
+      "n_foreign_chars": 62863,
+      "foreign_char_errors": 7538
+    },
+    "by_source": {
+      "TEDxTN": {
+        "wer": 0.31402046229632435,
+        "cer": 0.13746199507745765,
+        "cer_matrix": 0.14899693083192747,
+        "cer_foreign": 0.12303916337637393,
+        "len_ratio": 1.0121636983705948,
+        "cs_recall": 0.8219720024345709,
+        "cs_precision": 0.8287818349186867,
+        "pier": 0.17802799756542909,
+        "script_confusion": 0.05462568472306756,
+        "switch_f1": 0.8762656147271531,
+        "markup_f1": null,
+        "n_utts": 1867,
+        "n_ref_words": 26390,
+        "n_foreign_ref": 6572,
+        "n_foreign_spans": 2342,
+        "n_foreign_chars": 37484,
+        "foreign_char_errors": 4612
+      },
+      "ArzEn": {
+        "wer": 0.250822405479699,
+        "cer": 0.10233912670114063,
+        "cer_matrix": 0.1085497047642158,
+        "cer_foreign": 0.09702843753328363,
+        "len_ratio": 0.9931053129647154,
+        "cs_recall": 0.8849129593810445,
+        "cs_precision": 0.9098442161087172,
+        "pier": 0.11508704061895551,
+        "script_confusion": 0.052869116698903935,
+        "switch_f1": 0.9387056627255757,
+        "markup_f1": null,
+        "n_utts": 1230,
+        "n_ref_words": 22191,
+        "n_foreign_ref": 3102,
+        "n_foreign_spans": 1848,
+        "n_foreign_chars": 18778,
+        "foreign_char_errors": 1822
+      },
+      "TunSwitchCS": {
+        "wer": 0.49101796407185627,
+        "cer": 0.2688888888888889,
+        "cer_matrix": 0.2814814814814815,
+        "cer_foreign": 0.20710059171597633,
+        "len_ratio": 1.1437125748502994,
+        "cs_recall": 0.8412698412698413,
+        "cs_precision": 0.7910447761194029,
+        "pier": 0.15873015873015872,
+        "script_confusion": 0.06349206349206349,
+        "switch_f1": 0.759493670886076,
+        "markup_f1": null,
+        "n_utts": 14,
+        "n_ref_words": 167,
+        "n_foreign_ref": 63,
+        "n_foreign_spans": 23,
+        "n_foreign_chars": 338,
+        "foreign_char_errors": 70
+      },
+      "TunSwitchTO": {
+        "wer": 0.437847866419295,
+        "cer": 0.13671444321940462,
+        "cer_matrix": 0.1348768834987137,
+        "cer_foreign": null,
+        "len_ratio": 0.9962894248608535,
+        "cs_recall": null,
+        "cs_precision": 0.0,
+        "pier": null,
+        "script_confusion": null,
+        "switch_f1": 0.0,
+        "markup_f1": null,
+        "n_utts": 67,
+        "n_ref_words": 539,
+        "n_foreign_ref": 0,
+        "n_foreign_spans": 0,
+        "n_foreign_chars": 0,
+        "foreign_char_errors": 0
+      },
+      "ZAEBUC-Spoken": {
+        "wer": 0.28830903044256845,
+        "cer": 0.11176808123144476,
+        "cer_matrix": 0.10737050004488734,
+        "cer_foreign": 0.16509659907392624,
+        "len_ratio": 0.9966743412637503,
+        "cs_recall": 0.7789566755083996,
+        "cs_precision": 0.845489443378119,
+        "pier": 0.22104332449160036,
+        "script_confusion": 0.11582670203359859,
+        "switch_f1": 0.8344370860927153,
+        "markup_f1": null,
+        "n_utts": 738,
+        "n_ref_words": 7818,
+        "n_foreign_ref": 1131,
+        "n_foreign_spans": 403,
+        "n_foreign_chars": 6263,
+        "foreign_char_errors": 1034
+      }
+    }
+  }
+}

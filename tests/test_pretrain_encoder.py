@@ -55,7 +55,11 @@ def test_masked_input_and_loss():
     assert reconstruction_loss(encoder, torch.nn.Identity(), features, mask).item() == 6
 
 
-def test_encoder_only_updates_last_block(params, local_whisper, tmp_path):
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
+def test_encoder_only_updates_last_block(params, local_whisper, tmp_path, device):
+    if device == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA unavailable")
+
     original = WhisperForConditionalGeneration.from_pretrained(local_whisper)
     original.model.encoder.layers.append(deepcopy(original.model.encoder.layers[0]))
     original.config.encoder_layers = 2
@@ -70,7 +74,7 @@ def test_encoder_only_updates_last_block(params, local_whisper, tmp_path):
             print(json.dumps(row), file=file)
     output = tmp_path / "pretrain"
     params.update(
-        manifest=str(manifest), device="cpu", trainable_layers=1, epochs=2, batch_size=1,
+        manifest=str(manifest), device=device, trainable_layers=1, epochs=2, batch_size=1,
         gradient_accumulation_steps=2, encoder_lr=1e-3,
     )
     args = (

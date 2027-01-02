@@ -1,0 +1,195 @@
+{
+  "mode": "redecode",
+  "config": {
+    "model": {
+      "model_name_or_path": "openai/whisper-large-v3",
+      "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+      "lora": {
+        "enabled": true,
+        "mode": "standard",
+        "r": 16,
+        "alpha": 32,
+        "dropout": 0.05,
+        "target_modules": [
+          "q_proj",
+          "v_proj"
+        ]
+      }
+    },
+    "paths": {
+      "data_dir": "data/processed/baseline",
+      "output_dir": "runs/train/lora_original_02_nr4"
+    },
+    "device": "cuda",
+    "evaluate_benchmark": false,
+    "optimizer": {
+      "name": "adamw",
+      "learning_rate": 0.0001,
+      "weight_decay": 0.01
+    },
+    "scheduler": {
+      "name": "linear",
+      "warmup_ratio": 0.05
+    },
+    "trainer": {
+      "epochs": 3,
+      "batch_size": 4,
+      "eval_batch_size": 4,
+      "gradient_accumulation_steps": 4,
+      "gradient_checkpointing": false,
+      "max_grad_norm": 1.0,
+      "router_loss_weight": 1.0,
+      "seed": 42
+    }
+  },
+  "text": {
+    "normalize": {
+      "remove_diacritics": true,
+      "remove_tatweel": true,
+      "normalize_alef": true,
+      "normalize_ya": false,
+      "normalize_ta_marbuta": false,
+      "arabic_digits": true,
+      "lowercase_latin": true,
+      "remove_punct": true
+    },
+    "langid": {
+      "latin_backend": "lingua",
+      "lingua_min_words": 2,
+      "default_latin": "en"
+    },
+    "markup": {
+      "style": "none",
+      "switch_token": "<|cs|>",
+      "open_tokens": {
+        "en": "<|cs_en|>",
+        "fr": "<|cs_fr|>"
+      },
+      "close_token": "<|cs_end|>"
+    }
+  },
+  "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+  "architecture": "WhisperForConditionalGeneration",
+  "decode": {
+    "language": "ar",
+    "task": "transcribe",
+    "return_timestamps": false,
+    "do_sample": false,
+    "num_beams": 1,
+    "no_repeat_ngram_size": 4
+  },
+  "val_data": {
+    "n": 2228,
+    "hours": 4.15951074075,
+    "sha256": "553e54a89a3a8508b2f2160d7d5766577f52481a30d5abb312a298c31e115730",
+    "excluded": 0,
+    "excluded_hours": 0.0
+  },
+  "val_limit": null,
+  "torch": "2.8.0+cu128",
+  "transformers": "5.15.1",
+  "metrics_sha256": "af9ceee038c8f3d485f1d7f0a1831bef61c99f2449fe86328f7ce78d4c59f496",
+  "parent_run_sha256": "f825f765c1b6e4e4004dc8ab89fda9dc1d320b7d4e2056a1c5bc1492e22a3af0",
+  "best_epoch": 3,
+  "control_size": 4,
+  "val_reference_sha256": "43a2446c5510642a954c36f88457c2591dbf14820fb2fa772504f295cf6d9cf3",
+  "val": {
+    "overall": {
+      "wer": 0.2862164062077543,
+      "cer": 0.11752002060985436,
+      "cer_matrix": 0.12330007793137826,
+      "cer_foreign": 0.1223175965665236,
+      "len_ratio": 0.9944303249878332,
+      "cs_recall": 0.8436299615877081,
+      "cs_precision": 0.8725376593279258,
+      "pier": 0.15637003841229194,
+      "script_confusion": 0.06402048655569782,
+      "switch_f1": 0.9203491543917076,
+      "markup_f1": null,
+      "n_utts": 2228,
+      "n_ref_words": 36986,
+      "n_foreign_ref": 6248,
+      "n_foreign_spans": 3249,
+      "n_foreign_chars": 36814,
+      "foreign_char_errors": 4503
+    },
+    "by_source": {
+      "ArzEn": {
+        "wer": 0.2690969412526299,
+        "cer": 0.11088469601677149,
+        "cer_matrix": 0.11696196770823636,
+        "cer_foreign": 0.11110030158575737,
+        "len_ratio": 0.9961563359766953,
+        "cs_recall": 0.8784302154027737,
+        "cs_precision": 0.9032160194174758,
+        "pier": 0.12156978459722632,
+        "script_confusion": 0.05989967542047802,
+        "switch_f1": 0.9323371863546659,
+        "markup_f1": null,
+        "n_utts": 1402,
+        "n_ref_words": 24716,
+        "n_foreign_ref": 3389,
+        "n_foreign_spans": 2048,
+        "n_foreign_chars": 20558,
+        "foreign_char_errors": 2284
+      },
+      "TEDxTN": {
+        "wer": 0.30491599253266954,
+        "cer": 0.12453560505261703,
+        "cer_matrix": 0.13196809028115575,
+        "cer_foreign": 0.13111082672126953,
+        "len_ratio": 0.9855098230953863,
+        "cs_recall": 0.8044428259286235,
+        "cs_precision": 0.8396047130368681,
+        "pier": 0.19555717407137654,
+        "script_confusion": 0.06737072104879825,
+        "switch_f1": 0.9026881720430108,
+        "markup_f1": null,
+        "n_utts": 731,
+        "n_ref_words": 11249,
+        "n_foreign_ref": 2746,
+        "n_foreign_spans": 1148,
+        "n_foreign_chars": 15628,
+        "foreign_char_errors": 2049
+      },
+      "TunSwitchCS": {
+        "wer": 0.558091286307054,
+        "cer": 0.2489402697495183,
+        "cer_matrix": 0.24438642297650132,
+        "cer_foreign": 0.27070063694267515,
+        "len_ratio": 1.1141078838174274,
+        "cs_recall": 0.7522123893805309,
+        "cs_precision": 0.7522123893805309,
+        "pier": 0.24778761061946902,
+        "script_confusion": 0.10619469026548672,
+        "switch_f1": 0.8241758241758241,
+        "markup_f1": null,
+        "n_utts": 28,
+        "n_ref_words": 482,
+        "n_foreign_ref": 113,
+        "n_foreign_spans": 53,
+        "n_foreign_chars": 628,
+        "foreign_char_errors": 170
+      },
+      "TunSwitchTO": {
+        "wer": 0.437847866419295,
+        "cer": 0.13377434766629914,
+        "cer_matrix": 0.13230429988974643,
+        "cer_foreign": null,
+        "len_ratio": 0.9944341372912802,
+        "cs_recall": null,
+        "cs_precision": 0.0,
+        "pier": null,
+        "script_confusion": null,
+        "switch_f1": 0.0,
+        "markup_f1": null,
+        "n_utts": 67,
+        "n_ref_words": 539,
+        "n_foreign_ref": 0,
+        "n_foreign_spans": 0,
+        "n_foreign_chars": 0,
+        "foreign_char_errors": 0
+      }
+    }
+  }
+}
